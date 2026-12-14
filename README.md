@@ -5,6 +5,11 @@
 
 Web ASCII & Unicode halftone studio styled after Claude / Anthropic. It converts images into glyph grids rendered on a `<canvas>` with pan and zoom, preset styles, tone controls, and exports to PNG, SVG, plain text, or a colored HTML `<span>` snippet.
 
+<p align="center">
+  <img src="https://claude-art.surge.sh/img/heart.svg" alt="Claude Glyph Studio output preview 1" width="256" />
+  <img src="https://claude-art.surge.sh/img/mascot.svg" alt="Claude Glyph Studio output preview 2" width="256" />
+</p>
+
 Everything runs client-side in a single `index.html` (also hosted [here](https://claude-art.surge.sh))
 
 ## How to Use
