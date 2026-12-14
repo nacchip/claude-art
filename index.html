@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CLAUDE GLYPH STUDIO — ASCII &amp; Unicode Halftone Engine</title>
+  <title>CLAUDE ART — ASCII &amp; Unicode Halftone Engine</title>
+  <link rel="icon" type="image/svg+xml" href="./icon/favicon.svg" />
+  <link rel="icon" type="image/png" href="./icon/favicon.png" />
+  <link rel="apple-touch-icon" href="./icon/favicon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -89,6 +92,14 @@
       -moz-osx-font-smoothing: grayscale;
       overflow-x: hidden;
       transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease;
+    }
+
+    @media (min-width: 1024px) {
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
     }
 
     /* Subtle Terminal Scrollbars */
@@ -185,23 +196,47 @@
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
     }
 
-    /* Glyph Graphic Canvas Stage */
-    #glyphCanvas {
+    /* Glyph Vector Stage */
+    #glyphStageSvg {
       display: block;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: none;
+      pointer-events: none;
+      cursor: grab !important;
+      shape-rendering: optimizeSpeed;
+      text-rendering: optimizeSpeed;
+    }
+
+    #glyphStageSvg text,
+    /* Glyph Canvas Stage */
+    #glyphStageCanvas {
+      display: block;
+      user-select: none;
+      -webkit-user-select: none;
+      pointer-events: none;
+      cursor: grab !important;
     }
 
     #previewViewport {
-      cursor: grab;
+      cursor: grab !important;
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
+      overscroll-behavior: contain;
     }
 
-    #previewViewport.is-panning {
-      cursor: grabbing;
+    #previewViewport *,
+    #artFrame,
+    #artFrame *,
+    #panZoomLayer {
+      cursor: grab !important;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #previewViewport.is-panning,
+    #previewViewport.is-panning * {
+      cursor: grabbing !important;
     }
 
     /* Architectural Dot Grid Stage */
@@ -272,7 +307,7 @@
       }
     }
 
-    .reveal-active #glyphCanvas {
+    .reveal-active #glyphStageCanvas {
       animation: glyphWaveReveal 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
@@ -423,7 +458,7 @@
     }
 
     /* Ambient Sparkle Shimmer subtle glow */
-    .shimmer-active #glyphCanvas {
+    .shimmer-active #glyphStageCanvas {
       filter: drop-shadow(0 0 8px rgba(217, 119, 87, 0.24));
     }
   </style>
@@ -467,7 +502,7 @@
         </div>
         <div class="flex items-baseline gap-2.5 min-w-0">
           <h1 class="font-mono text-xs sm:text-sm font-semibold tracking-wider uppercase truncate" style="color: var(--text-primary);">
-            CLAUDE GLYPH STUDIO
+            CLAUDE ART
           </h1>
           <span
             class="hidden md:inline-block font-mono text-[10px] px-2 py-0.5 rounded-full border"
@@ -603,10 +638,10 @@
   </header>
 
   <!-- Main Workspace: Controls Sidebar + Interactive Preview Stage -->
-  <main class="flex-1 max-w-[1680px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[390px_minmax(0,1fr)]">
+  <main class="flex-1 min-h-0 max-w-[1680px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[390px_minmax(0,1fr)] lg:h-[calc(100vh-3.5rem)] lg:overflow-hidden">
     <!-- Left Controls Sidebar -->
     <aside
-      class="border-b lg:border-b-0 lg:border-r p-4 sm:p-5 space-y-5 lg:h-[calc(100vh-3.5rem)] lg:sticky lg:top-14 lg:overflow-y-auto"
+      class="border-b lg:border-b-0 lg:border-r p-4 sm:p-5 space-y-5 lg:h-full lg:overflow-y-auto"
       style="background-color: var(--bg-surface); border-color: var(--border-subtle);"
     >
       <!-- 01 / Image Source -->
@@ -973,7 +1008,7 @@
     </aside>
 
     <!-- Right Interactive Preview Stage -->
-    <section class="flex flex-col min-w-0 stage-grid relative">
+    <section class="flex flex-col min-w-0 min-h-0 h-full overflow-hidden stage-grid relative">
       <!-- Stage Subheader: Aspect Ratio Telemetry & Zoom/Fit Controls -->
       <div
         class="px-4 sm:px-6 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs"
@@ -1045,13 +1080,13 @@
       <!-- Stage Viewport (Interactive Pan & Wheel Zoom Canvas) -->
       <div
         id="previewViewport"
-        class="flex-1 relative overflow-hidden min-h-[460px] flex items-center justify-center"
+        class="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center"
         title="Drag to pan · Scroll wheel to zoom · Double-click to fit"
       >
         <div
           id="panZoomLayer"
-          class="will-change-transform"
-          style="transform: translate3d(0px, 0px, 0px) scale(1); transform-origin: center center;"
+          class="shrink-0"
+          style="transform: translate3d(0px, 0px, 0px); transform-origin: center center;"
         >
           <div
             id="artFrame"
@@ -1059,7 +1094,10 @@
             style="background-color: #191919; border-color: var(--border-subtle); box-shadow: var(--shadow-card);"
           >
             <div class="scanline-overlay" aria-hidden="true"></div>
-            <canvas id="glyphCanvas" aria-label="Generated ASCII and Unicode glyph artwork"></canvas>
+            <canvas
+              id="glyphStageCanvas"
+              aria-label="Generated ASCII and Unicode glyph artwork"
+            ></canvas>
           </div>
         </div>
 
@@ -1093,7 +1131,7 @@
           <span class="text-[#D97757]">✻</span> Ready. Drop or paste (Ctrl/Cmd+V) any image, or pick a preset.
         </div>
         <div class="hidden md:block shrink-0" style="color: var(--text-muted);">
-          JetBrains Mono · Dynamic Glyph Aspect Lock · HTML &amp; 2× PNG
+          JetBrains Mono · Dynamic Glyph Aspect Lock · HTML &amp; 3× PNG
         </div>
       </footer>
     </section>
@@ -1298,21 +1336,18 @@
     </div>
   </div>
 
-  <!-- Offscreen Canvases for Sampling & 2x Retina PNG Export -->
+  <!-- Offscreen Canvases for Sampling & 3x Retina PNG Export -->
   <canvas id="sourceCanvas" class="hidden"></canvas>
   <canvas id="exportCanvas" class="hidden"></canvas>
 
   <script>
     /**
-     * CLAUDE GLYPH STUDIO
+     * CLAUDE ART
      * Local ASCII & Unicode Glyph Halftone Studio in the aesthetic of Claude / Anthropic.
-     * Bulletproof File Upload, Window Drag & Drop, Global Clipboard Paste & Aspect-Locked Rendering.
+     * High-Performance Glyph Atlas & Vector Engine with Pan/Zoom and Aspect-Locked Rendering.
      */
     (function () {
       'use strict';
-
-      // Claude's signature Unicode asterisk sequence
-      const CLAUDE_SPINNER_FRAMES = ['·', '✢', '✳', '✶', '✻', '✽'];
 
       // Glyph ramps ordered from sparse (dark/negative space) to dense (bright/accent)
       const GLYPH_RAMPS = {
@@ -1367,8 +1402,8 @@
           name: 'Editorial Stipple',
           theme: 'dark',
           cols: 84,
-          fontSize: 95,
-          lineHeight: 1.20,
+          fontSize: 100,
+          lineHeight: 1.15,
           letterSpacing: 0.02,
           contrast: 1.16,
           brightness: 6,
@@ -1381,19 +1416,18 @@
       // Application State
       const state = {
         theme: 'dark', // 'dark' | 'light'
-        presetName: 'Claude Code CLI',
         activePresetKey: 'claude-cli',
         activeSampleKey: 'bust',
+        presetName: 'Claude Code CLI',
         cols: 112,
-        fontSize: 100, // Glyph Scale % inside fixed geometric cell
-        lineHeight: 1.15, // Cell height-to-width ratio
-        letterSpacing: 0.0, // Extra horizontal cell spacing ratio
+        fontSize: 100, // Glyph Scale % inside cell
+        lineHeight: 1.15,
+        letterSpacing: 0.0,
         contrast: 1.20,
         brightness: 0,
         invert: false,
         ramp: 'claude-stars',
         colorMode: 'claude-duotone',
-        // Interactive Canvas Pan & Zoom State
         zoom: 1,
         panX: 0,
         panY: 0,
@@ -1402,26 +1436,25 @@
         panStartY: 0,
         panOriginX: 0,
         panOriginY: 0,
-        // Constant Physical Stage Artwork Dimensions (independent of cols!)
-        baseArtLongEdge: 540,
         shimmerEnabled: false,
         shimmerPhase: 0,
         shimmerRafId: null,
-        // Rendered Grid Data Cache
-        gridCells: [], // Array of rows, each row is Array of { ch, color }
+        windowDragCounter: 0,
         plainTextCache: '',
         htmlLinesCache: [],
+        gridCells: [],
         lastCols: 112,
-        lastRows: 97,
+        lastRows: 63,
+        lastArtW: 520,
+        lastArtH: 520,
         sourceWidth: 0,
         sourceHeight: 0,
         hasImage: false,
-        windowDragCounter: 0,
         htmlExport: {
           includeStyles: true,
           includeBg: true,
           responsive: true,
-          activeTab: 'code', // 'code' | 'preview'
+          activeTab: 'code',
           generatedMarkup: '',
         },
       };
@@ -1429,6 +1462,7 @@
       // DOM References
       const els = {
         html: document.documentElement,
+        globalDropOverlay: document.getElementById('globalDropOverlay'),
         headerSpinner: document.getElementById('headerSpinner'),
         themeToggleBtn: document.getElementById('themeToggleBtn'),
         themeIcon: document.getElementById('themeIcon'),
@@ -1442,18 +1476,13 @@
         saveDropdownMenu: document.getElementById('saveDropdownMenu'),
         downloadPngBtn: document.getElementById('downloadPngBtn'),
         downloadSvgBtn: document.getElementById('downloadSvgBtn'),
-
-        // Upload, Drag & Drop, Source Telemetry
-        globalDropOverlay: document.getElementById('globalDropOverlay'),
-        dropZone: document.getElementById('dropZone'),
-        browseTriggerBtn: document.getElementById('browseTriggerBtn'),
         fileInput: document.getElementById('fileInput'),
+        browseTriggerBtn: document.getElementById('browseTriggerBtn'),
+        dropZone: document.getElementById('dropZone'),
         sourceDimensions: document.getElementById('sourceDimensions'),
         sourceThumb: document.getElementById('sourceThumb'),
         sourceFileName: document.getElementById('sourceFileName'),
         sourceSubInfo: document.getElementById('sourceSubInfo'),
-
-        // Sliders & Controls
         colsSlider: document.getElementById('colsSlider'),
         colsValue: document.getElementById('colsValue'),
         liveGridBadge: document.getElementById('liveGridBadge'),
@@ -1472,12 +1501,6 @@
         invertCheckbox: document.getElementById('invertCheckbox'),
         invertKnob: document.getElementById('invertKnob'),
         resetParamsBtn: document.getElementById('resetParamsBtn'),
-
-        // Stage & Preview
-        previewViewport: document.getElementById('previewViewport'),
-        panZoomLayer: document.getElementById('panZoomLayer'),
-        artFrame: document.getElementById('artFrame'),
-        glyphCanvas: document.getElementById('glyphCanvas'),
         gridStats: document.getElementById('gridStats'),
         activePresetBadge: document.getElementById('activePresetBadge'),
         aspectTelemetry: document.getElementById('aspectTelemetry'),
@@ -1485,16 +1508,17 @@
         fitStageBtn: document.getElementById('fitStageBtn'),
         zoomOutBtn: document.getElementById('zoomOutBtn'),
         zoomResetBtn: document.getElementById('zoomResetBtn'),
-        zoomInBtn: document.getElementById('zoomInBtn'),
         zoomLabel: document.getElementById('zoomLabel'),
+        zoomInBtn: document.getElementById('zoomInBtn'),
+        previewViewport: document.getElementById('previewViewport'),
+        panZoomLayer: document.getElementById('panZoomLayer'),
+        artFrame: document.getElementById('artFrame'),
+        glyphStageCanvas: document.getElementById('glyphStageCanvas'),
         statusMessage: document.getElementById('statusMessage'),
         toastPill: document.getElementById('toastPill'),
         toastText: document.getElementById('toastText'),
-
-        // Canvases
         sourceCanvas: document.getElementById('sourceCanvas'),
         exportCanvas: document.getElementById('exportCanvas'),
-
         // HTML Export Modal Elements
         htmlExportModal: document.getElementById('htmlExportModal'),
         closeHtmlModalBtn: document.getElementById('closeHtmlModalBtn'),
@@ -1519,75 +1543,20 @@
       };
 
       const sourceCtx = els.sourceCanvas.getContext('2d', { willReadFrequently: true });
+      const stageCtx = els.glyphStageCanvas.getContext('2d');
       const exportCtx = els.exportCanvas.getContext('2d');
-      const glyphCtx = els.glyphCanvas.getContext('2d');
+      const measureCanvas = document.createElement('canvas');
+      const measureCtx = measureCanvas.getContext('2d');
+      const sampleCanvas = document.createElement('canvas');
+      const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
       const glyphWidthRatioCache = new Map();
       let renderPending = false;
       let toastTimer = null;
       let spinnerIdx = 0;
 
       /**
-       * Cycles the Claude Code Unicode asterisk spinner smoothly.
+       * Escapes HTML special characters for safe SVG / HTML injection.
        */
-      function startClaudeSpinner() {
-        setInterval(() => {
-          spinnerIdx = (spinnerIdx + 1) % CLAUDE_SPINNER_FRAMES.length;
-          if (els.headerSpinner) {
-            els.headerSpinner.textContent = CLAUDE_SPINNER_FRAMES[spinnerIdx];
-          }
-        }, 420);
-      }
-
-      /**
-       * Updates custom range slider visual terracotta progress fill.
-       */
-      function updateSliderFill(sliderEl) {
-        if (!sliderEl) return;
-        const min = parseFloat(sliderEl.min) || 0;
-        const max = parseFloat(sliderEl.max) || 100;
-        const val = parseFloat(sliderEl.value) || 0;
-        const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
-        sliderEl.style.setProperty('--slider-pct', `${Math.max(0, Math.min(100, pct))}%`);
-      }
-
-      function refreshAllSliderFills() {
-        [
-          els.colsSlider,
-          els.fontSizeSlider,
-          els.lineHeightSlider,
-          els.letterSpacingSlider,
-          els.contrastSlider,
-          els.brightnessSlider,
-        ].forEach(updateSliderFill);
-      }
-
-      /**
-       * Displays a floating confirmation pill at the bottom of the stage.
-       */
-      function showToast(message) {
-        if (!els.toastPill || !els.toastText) return;
-        els.toastText.textContent = message;
-        els.toastPill.classList.remove('hidden', 'toast-visible');
-        els.toastPill.classList.add('flex');
-        void els.toastPill.offsetWidth;
-        els.toastPill.classList.add('toast-visible');
-
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          els.toastPill.classList.add('hidden');
-          els.toastPill.classList.remove('flex', 'toast-visible');
-        }, 2500);
-      }
-
-      /**
-       * Updates the terminal status bar at the bottom of the stage.
-       */
-      function setStatus(text, isAccent = true) {
-        if (!els.statusMessage) return;
-        const glyph = CLAUDE_SPINNER_FRAMES[spinnerIdx] || '✻';
-        els.statusMessage.innerHTML = `<span class="${isAccent ? 'text-[#D97757]' : ''}">${glyph}</span> ${escapeHtml(text)}`;
-      }
-
       function escapeHtml(str) {
         return String(str)
           .replace(/&/g, '&amp;')
@@ -1597,7 +1566,60 @@
       }
 
       /**
-       * Triggers the Claude terracotta scanline & character-wave reveal animation.
+       * Updates the terracotta fill gradient along a range slider's track.
+       */
+      function updateSliderFill(slider) {
+        if (!slider) return;
+        const min = Number(slider.min) || 0;
+        const max = Number(slider.max) || 100;
+        const val = Number(slider.value) || 0;
+        const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+        slider.style.setProperty('--slider-pct', `${Math.max(0, Math.min(100, pct))}%`);
+      }
+
+      /**
+       * Starts the live Claude Code terminal spinner in the top-left emblem.
+       */
+      function startClaudeSpinner() {
+        const frames = ['·', '✢', '✳', '✶', '✻', '✽'];
+        setInterval(() => {
+          spinnerIdx = (spinnerIdx + 1) % frames.length;
+          if (els.headerSpinner) {
+            els.headerSpinner.textContent = frames[spinnerIdx];
+          }
+        }, 420);
+      }
+
+      /**
+       * Displays a brief floating toast notification.
+       */
+      function showToast(message) {
+        if (!els.toastPill || !els.toastText) return;
+        els.toastText.textContent = message;
+        els.toastPill.classList.remove('hidden', 'toast-visible');
+        els.toastPill.classList.add('flex');
+        void els.toastPill.offsetWidth;
+        els.toastPill.classList.add('toast-visible');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastPill.classList.remove('toast-visible');
+          els.toastPill.classList.add('hidden');
+          els.toastPill.classList.remove('flex');
+        }, 2300);
+      }
+
+      /**
+       * Updates the bottom terminal status bar.
+       */
+      function setStatus(message, isSuccess = true) {
+        if (!els.statusMessage) return;
+        const icon = isSuccess ? '✻' : '!';
+        els.statusMessage.innerHTML = `<span class="text-[#D97757]">${icon}</span> ${escapeHtml(message)}`;
+      }
+
+      /**
+       * Triggers the terracotta laser scanline reveal animation on the artwork card.
        */
       function triggerRevealAnimation() {
         if (!els.artFrame) return;
@@ -1607,28 +1629,7 @@
       }
 
       /**
-       * Switches between CLI Dark (#191919) and Editorial Light (#F4F3EE).
-       */
-      function applyTheme(theme) {
-        state.theme = theme === 'light' ? 'light' : 'dark';
-        if (state.theme === 'light') {
-          els.html.classList.remove('dark');
-          els.html.classList.add('editorial-light');
-          els.themeIcon.textContent = '☀';
-          els.themeLabel.textContent = 'Editorial Light';
-          els.artFrame.style.backgroundColor = '#FAF9F6';
-        } else {
-          els.html.classList.add('dark');
-          els.html.classList.remove('editorial-light');
-          els.themeIcon.textContent = '✻';
-          els.themeLabel.textContent = 'CLI Dark';
-          els.artFrame.style.backgroundColor = '#191919';
-        }
-        scheduleRender();
-      }
-
-      /**
-       * Highlights active preset and sample scene cards.
+       * Highlights the currently selected preset & sample scene cards.
        */
       function syncActiveCards() {
         document.querySelectorAll('.preset-btn').forEach((btn) => {
@@ -1639,98 +1640,118 @@
           const isMatch = btn.getAttribute('data-sample') === state.activeSampleKey;
           btn.classList.toggle('card-selected', isMatch);
         });
+        if (els.activePresetBadge) {
+          els.activePresetBadge.textContent = state.presetName;
+        }
       }
 
       /**
-       * Syncs all UI sliders, selects, and toggles with the current state.
+       * Syncs all sidebar inputs & labels to match `state`.
        */
       function syncControlsFromState() {
         els.colsSlider.value = String(state.cols);
         els.colsValue.textContent = `${state.cols} cols`;
+        updateSliderFill(els.colsSlider);
 
         els.rampSelect.value = state.ramp;
         els.colorModeSelect.value = state.colorMode;
 
         els.fontSizeSlider.value = String(state.fontSize);
         els.fontSizeValue.textContent = `${state.fontSize}%`;
+        updateSliderFill(els.fontSizeSlider);
 
         els.lineHeightSlider.value = String(state.lineHeight);
         els.lineHeightValue.textContent = Number(state.lineHeight).toFixed(2);
+        updateSliderFill(els.lineHeightSlider);
 
         els.letterSpacingSlider.value = String(state.letterSpacing);
         els.letterSpacingValue.textContent = `${Number(state.letterSpacing).toFixed(2)}em`;
+        updateSliderFill(els.letterSpacingSlider);
 
         els.contrastSlider.value = String(state.contrast);
         els.contrastValue.textContent = Number(state.contrast).toFixed(2);
+        updateSliderFill(els.contrastSlider);
 
         els.brightnessSlider.value = String(state.brightness);
         els.brightnessValue.textContent = String(state.brightness);
+        updateSliderFill(els.brightnessSlider);
 
         els.invertCheckbox.checked = Boolean(state.invert);
         els.invertKnob.style.transform = state.invert ? 'translateX(16px)' : 'translateX(0px)';
 
-        els.activePresetBadge.textContent = state.presetName;
-        refreshAllSliderFills();
         syncActiveCards();
       }
 
       /**
-       * Measures the width-to-fontSize ratio of any single Unicode character in JetBrains Mono
-       * so wide dingbats (like ✢ ✳ ✶ ✻ ✽) never overflow or distort their uniform grid cell.
+       * Switches between CLI Dark and Editorial Light modes.
+       */
+      function applyTheme(nextTheme) {
+        state.theme = nextTheme === 'light' ? 'light' : 'dark';
+        const isLight = state.theme === 'light';
+
+        els.html.classList.toggle('editorial-light', isLight);
+        els.html.classList.toggle('dark', !isLight);
+
+        if (els.themeIcon) els.themeIcon.textContent = isLight ? '☀' : '✻';
+        if (els.themeLabel) els.themeLabel.textContent = isLight ? 'Editorial Light' : 'CLI Dark';
+        if (els.artFrame) {
+          els.artFrame.style.backgroundColor = isLight ? '#FAF9F6' : '#191919';
+        }
+
+        if (state.hasImage) {
+          renderGlyphs();
+        }
+      }
+
+      /**
+       * Measures and caches the relative width-to-fontSize ratio of any Unicode glyph
+       * so wide stars (`✢ ✳ ✶ ✻ ✽`) can be cleanly fitted inside uniform cells.
        */
       function getGlyphWidthRatio(ctx, ch) {
         if (glyphWidthRatioCache.has(ch)) {
           return glyphWidthRatioCache.get(ch);
         }
         ctx.save();
-        ctx.font = '500 100px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace';
+        ctx.font = `500 40px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
         const w = ctx.measureText(ch).width;
         ctx.restore();
-        const ratio = w > 0 ? w / 100 : 0.6;
+        const ratio = w > 0 ? w / 40 : 0.6;
         glyphWidthRatioCache.set(ch, ratio);
         return ratio;
       }
 
       /**
-       * Computes constant physical artwork dimensions (in CSS pixels) locked strictly
-       * to the source image's exact aspect ratio—independent of `cols` resolution!
+       * Computes a constant physical artwork bounding box (artW × artH) strictly locked
+       * to the source image's true aspect ratio so changing Glyph Resolution (`cols`)
+       * never shrinks or expands the artwork on screen.
        */
       function computeConstantArtworkBox() {
-        const imgAspect = state.sourceHeight / Math.max(1, state.sourceWidth);
-        const vpRect = els.previewViewport ? els.previewViewport.getBoundingClientRect() : null;
-        const maxStageW = vpRect && vpRect.width > 120 ? Math.min(680, vpRect.width - 96) : 540;
-        const maxStageH = vpRect && vpRect.height > 120 ? Math.min(680, vpRect.height - 96) : 540;
+        const imgAspect =
+          state.sourceWidth > 0 && state.sourceHeight > 0
+            ? state.sourceHeight / state.sourceWidth
+            : 1;
 
-        let artW;
-        let artH;
-        if (imgAspect >= 1) {
+        const vpRect = els.previewViewport ? els.previewViewport.getBoundingClientRect() : null;
+        const maxStageW = vpRect && vpRect.width > 160 ? Math.min(640, vpRect.width - 96) : 520;
+        const maxStageH = vpRect && vpRect.height > 160 ? Math.min(640, vpRect.height - 96) : 520;
+
+        let artW = maxStageW;
+        let artH = artW * imgAspect;
+        if (artH > maxStageH) {
           artH = maxStageH;
           artW = artH / imgAspect;
-          if (artW > maxStageW) {
-            artW = maxStageW;
-            artH = artW * imgAspect;
-          }
-        } else {
-          artW = maxStageW;
-          artH = artW * imgAspect;
-          if (artH > maxStageH) {
-            artH = maxStageH;
-            artW = artH / imgAspect;
-          }
         }
-        return {
-          artW: Math.max(160, Math.round(artW)),
-          artH: Math.max(160, Math.round(artH)),
-          imgAspect,
-        };
+
+        artW = Math.max(200, Math.round(artW));
+        artH = Math.max(200, Math.round(artH));
+
+        return { artW, artH, imgAspect };
       }
 
       /**
        * Core Halftone Engine:
-       * 1. Locks the artwork's physical box (artW × artH) to the source image's true aspect ratio
-       *    so changing `03 / Glyph Resolution` NEVER zooms or shrinks the artwork!
-       * 2. Places every single glyph (including wide Unicode sparkles ✢ ✳ ✶ ✻ ✽) inside an exact
-       *    uniform cell grid on `<canvas>` so square images stay 100% square with zero jagged edges.
+       * 1. Locks the artwork's physical box (artW × artH) to the source image's true aspect ratio.
+       * 2. Uses cached lookup tables and single-pass color batching for 60fps scrubbing even at 220 cols.
        */
       function renderGlyphs() {
         if (!state.hasImage || state.sourceWidth <= 0 || state.sourceHeight <= 0) return;
@@ -1745,16 +1766,16 @@
         const cellW = artW / cols;
         const cellH = artH / rows;
 
-        // Downsample source image onto exact (cols × rows) sampling grid
-        const sampleCanvas = document.createElement('canvas');
-        sampleCanvas.width = cols;
-        sampleCanvas.height = rows;
-        const sCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
-        sCtx.imageSmoothingEnabled = true;
-        sCtx.imageSmoothingQuality = 'high';
-        sCtx.drawImage(els.sourceCanvas, 0, 0, cols, rows);
+        // Reuse persistent offscreen canvas to avoid GC churn on slider scrub
+        if (sampleCanvas.width !== cols || sampleCanvas.height !== rows) {
+          sampleCanvas.width = cols;
+          sampleCanvas.height = rows;
+        }
+        sampleCtx.imageSmoothingEnabled = true;
+        sampleCtx.imageSmoothingQuality = 'medium';
+        sampleCtx.drawImage(els.sourceCanvas, 0, 0, cols, rows);
 
-        const imgData = sCtx.getImageData(0, 0, cols, rows).data;
+        const imgData = sampleCtx.getImageData(0, 0, cols, rows).data;
         const rampStr = GLYPH_RAMPS[state.ramp] || GLYPH_RAMPS['claude-stars'];
         const rampChars = Array.from(rampStr);
         const rampMax = rampChars.length - 1;
@@ -1763,84 +1784,76 @@
         const brightnessOffset = (Number(state.brightness) || 0) / 255;
         const invert = Boolean(state.invert);
 
-        const plainLines = [];
-        const htmlLines = [];
+        // Precompute 256-entry LUT for luma -> { ch, color, luma } when palette depends only on luminance
+        const isLumaOnlyPalette = state.colorMode !== 'warm-clamped';
+        let lumaLut = null;
+        if (isLumaOnlyPalette) {
+          lumaLut = new Array(256);
+          for (let i = 0; i < 256; i++) {
+            let l = ((i / 255) - 0.5) * contrastFactor + 0.5 + brightnessOffset;
+            if (l < 0) l = 0;
+            else if (l > 1) l = 1;
+            if (invert) l = 1 - l;
+            const gIdx = (l * rampMax + 0.5) | 0;
+            const ch = rampChars[gIdx] || ' ';
+            lumaLut[i] = {
+              ch,
+              luma: l,
+              color: ch === ' ' ? null : computeGlyphColor(l, 0, 0, 0),
+            };
+          }
+        }
+
+        const plainLines = new Array(rows);
         const gridCells = new Array(rows);
 
         for (let y = 0; y < rows; y++) {
           let plainRow = '';
-          let htmlRow = '';
-          let runColor = null;
-          let runText = '';
           const rowArr = new Array(cols);
-
-          const flushRun = () => {
-            if (!runText) return;
-            // Wrap wide Unicode symbols in fixed 1ch inline-block spans so HTML export never staggers
-            const formattedRun = Array.from(runText)
-              .map((c) => {
-                if (c === ' ') return ' ';
-                if (c.codePointAt(0) > 127) {
-                  return `<span style="display:inline-block;width:1ch;text-align:center">${escapeHtml(c)}</span>`;
-                }
-                return escapeHtml(c);
-              })
-              .join('');
-
-            if (runColor) {
-              htmlRow += `<span style="color:${runColor}">${formattedRun}</span>`;
-            } else {
-              htmlRow += formattedRun;
-            }
-            runText = '';
-          };
+          const rowOffset = y * cols * 4;
 
           for (let x = 0; x < cols; x++) {
-            const idx = (y * cols + x) * 4;
+            const idx = rowOffset + x * 4;
             const r = imgData[idx];
             const g = imgData[idx + 1];
             const b = imgData[idx + 2];
-            const a = imgData[idx + 3] / 255;
+            const a = imgData[idx + 3];
 
-            // Perceived sRGB luminance weighted by alpha
-            let luma = ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255) * a;
+            if (isLumaOnlyPalette) {
+              // Fast integer sRGB luma weighted by alpha
+              const rawLumaByte = ((((54 * r + 183 * g + 19 * b) >> 8) * a + 127) / 255) | 0;
+              const entry = lumaLut[rawLumaByte < 0 ? 0 : rawLumaByte > 255 ? 255 : rawLumaByte];
+              plainRow += entry.ch;
+              rowArr[x] = entry;
+            } else {
+              let luma = ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255) * (a / 255);
+              luma = (luma - 0.5) * contrastFactor + 0.5 + brightnessOffset;
+              if (luma < 0) luma = 0;
+              else if (luma > 1) luma = 1;
+              if (invert) luma = 1 - luma;
 
-            // Apply brightness & contrast
-            luma = (luma - 0.5) * contrastFactor + 0.5 + brightnessOffset;
-            luma = Math.max(0, Math.min(1, luma));
-
-            if (invert) {
-              luma = 1 - luma;
+              const glyphIndex = (luma * rampMax + 0.5) | 0;
+              const ch = rampChars[glyphIndex] || ' ';
+              plainRow += ch;
+              const cellColor = ch === ' ' ? null : computeGlyphColor(luma, r, g, b);
+              rowArr[x] = { ch, color: cellColor, luma };
             }
-
-            const glyphIndex = Math.round(luma * rampMax);
-            const ch = rampChars[glyphIndex] || ' ';
-            plainRow += ch;
-
-            const cellColor = ch === ' ' ? null : computeGlyphColor(luma, r, g, b);
-            rowArr[x] = { ch, color: cellColor, luma };
-
-            if (cellColor !== runColor) {
-              flushRun();
-              runColor = cellColor;
-            }
-            runText += ch;
           }
 
-          flushRun();
           gridCells[y] = rowArr;
-          plainLines.push(plainRow);
-          htmlLines.push(htmlRow);
+          plainLines[y] = plainRow;
         }
 
         state.gridCells = gridCells;
         state.plainTextCache = plainLines.join('\n');
-        state.htmlLinesCache = htmlLines;
+        state.htmlLinesCache = []; // Built lazily only when HTML Export Modal is opened
         state.lastCols = cols;
         state.lastRows = rows;
 
-        // Paint crisp Retina Canvas preview with uniform cell grid
-        paintGlyphCanvas(artW, artH, cols, rows, cellW, cellH);
+        // Paint crisp canvas preview with uniform cell grid
+        state.lastArtW = artW;
+        state.lastArtH = artH;
+        paintGlyphCanvasStage(artW, artH, cols, rows, cellW, cellH);
 
         const gridLabel = `${cols} × ${rows} glyphs`;
         els.gridStats.textContent = gridLabel;
@@ -1860,75 +1873,72 @@
       }
 
       /**
-       * Renders `state.gridCells` onto `#glyphCanvas` at high-DPI (devicePixelRatio + zoom oversampling)
-       * so every character is centered inside its exact uniform grid cell without horizontal stretching.
+       * Renders `state.gridCells` onto `#glyphStageCanvas` as a fast raster image
+       * with uniform geometric cells and crisp DPR scaling.
        */
-      function paintGlyphCanvas(artW, artH, cols, rows, cellW, cellH) {
-        const canvas = els.glyphCanvas;
-        if (!canvas || !glyphCtx) return;
+      function paintGlyphCanvasStage(artW, artH, cols, rows, cellW, cellH) {
+        const canvasEl = els.glyphStageCanvas;
+        if (!canvasEl) return;
 
-        // Oversample backing store based on DPR and current zoom so zooming in stays razor-sharp
-        const dpr = Math.min(3, (window.devicePixelRatio || 1) * Math.max(1, Math.min(2.2, state.zoom)));
-        canvas.style.width = `${artW}px`;
-        canvas.style.height = `${artH}px`;
-        canvas.width = Math.max(1, Math.round(artW * dpr));
-        canvas.height = Math.max(1, Math.round(artH * dpr));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const displayW = Math.round(artW * state.zoom);
+        const displayH = Math.round(artH * state.zoom);
 
-        glyphCtx.save();
-        glyphCtx.scale(dpr, dpr);
+        canvasEl.style.width = `${displayW}px`;
+        canvasEl.style.height = `${displayH}px`;
+        canvasEl.width = Math.max(1, Math.round(displayW * dpr));
+        canvasEl.height = Math.max(1, Math.round(displayH * dpr));
+
+        stageCtx.save();
+        stageCtx.scale(dpr * state.zoom, dpr * state.zoom);
 
         const isLight = state.theme === 'light';
-        glyphCtx.fillStyle = isLight ? '#FAF9F6' : '#191919';
-        glyphCtx.fillRect(0, 0, artW, artH);
+        stageCtx.fillStyle = isLight ? '#FAF9F6' : '#191919';
+        stageCtx.fillRect(0, 0, artW, artH);
 
         const scaleMult = (Number(state.fontSize) || 100) / 100;
-        const baseFontPx = Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult;
-        const safeFontPx = Math.max(2.5, baseFontPx);
-
-        glyphCtx.font = `500 ${safeFontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
-        glyphCtx.textAlign = 'center';
-        glyphCtx.textBaseline = 'middle';
-
+        const fontPx = Math.max(2.5, Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult);
         const maxAllowedGlyphW = cellW * 0.94 * scaleMult;
+
+        stageCtx.font = `500 ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+        stageCtx.textAlign = 'center';
+        stageCtx.textBaseline = 'middle';
+
         const shimmerOn = state.shimmerEnabled;
         const phase = state.shimmerPhase;
 
         for (let y = 0; y < rows; y++) {
           const row = state.gridCells[y];
           if (!row) continue;
-          const centerY = (y + 0.5) * cellH;
+          const cy = (y + 0.5) * cellH;
 
           for (let x = 0; x < cols; x++) {
             const cell = row[x];
             if (!cell || cell.ch === ' ' || !cell.color) continue;
 
-            const centerX = (x + 0.5) * cellW;
-            const naturalW = getGlyphWidthRatio(glyphCtx, cell.ch) * safeFontPx;
+            const cx = (x + 0.5) * cellW;
+            const naturalW = getGlyphWidthRatio(stageCtx, cell.ch) * fontPx;
 
+            stageCtx.globalAlpha = 1;
             if (shimmerOn && cell.luma > 0.45) {
-              const wave = 0.72 + 0.28 * Math.sin(phase + x * 0.22 + y * 0.17);
-              glyphCtx.globalAlpha = wave;
-            } else {
-              glyphCtx.globalAlpha = 1;
+              stageCtx.globalAlpha = 0.72 + 0.28 * Math.sin(phase + x * 0.22 + y * 0.17);
             }
 
-            glyphCtx.fillStyle = cell.color;
-
-            // Clamp wide Unicode dingbats (like ✢ ✳ ✶ ✻ ✽) horizontally so every row stays aligned
+            stageCtx.fillStyle = cell.color;
             if (naturalW > maxAllowedGlyphW && naturalW > 0) {
               const squeezeX = maxAllowedGlyphW / naturalW;
-              glyphCtx.save();
-              glyphCtx.translate(centerX, centerY);
-              glyphCtx.scale(squeezeX, 1);
-              glyphCtx.fillText(cell.ch, 0, 0);
-              glyphCtx.restore();
+              stageCtx.save();
+              stageCtx.translate(cx, cy);
+              stageCtx.scale(squeezeX, 1);
+              stageCtx.fillText(cell.ch, 0, 0);
+              stageCtx.restore();
             } else {
-              glyphCtx.fillText(cell.ch, centerX, centerY);
+              stageCtx.fillText(cell.ch, cx, cy);
             }
           }
         }
 
-        glyphCtx.restore();
+        stageCtx.restore();
       }
 
       /**
@@ -1944,11 +1954,23 @@
       }
 
       /**
-       * Interactive Pan & Wheel-Zoom Viewport Engine (Figma / Graphics Canvas behavior)
+       * Interactive Pan & Wheel-Zoom Viewport Engine (True Vector Re-Rasterization, Zero Blur)
        */
       function applyPanZoomTransform() {
         if (!els.panZoomLayer) return;
-        els.panZoomLayer.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0px) scale(${state.zoom})`;
+        els.panZoomLayer.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0px)`;
+        if (state.hasImage && state.lastArtW > 0 && state.lastArtH > 0) {
+          const cols = state.lastCols;
+          const rows = state.lastRows;
+          paintGlyphCanvasStage(
+            state.lastArtW,
+            state.lastArtH,
+            cols,
+            rows,
+            state.lastArtW / cols,
+            state.lastArtH / rows
+          );
+        }
         if (els.zoomLabel) {
           els.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
         }
@@ -1976,7 +1998,6 @@
         state.zoom = clampedZoom;
 
         applyPanZoomTransform();
-        scheduleRender();
       }
 
       function fitArtworkToStage() {
@@ -1984,7 +2005,6 @@
         state.panX = 0;
         state.panY = 0;
         applyPanZoomTransform();
-        scheduleRender();
       }
 
       /**
@@ -2226,7 +2246,6 @@
         const fileName = explicitName || fileOrBlob.name || 'pasted-image.png';
         const mimeType = fileOrBlob.type || '';
 
-        // Validate that it's likely an image (or has an image file extension)
         const hasImageExt = /\.(png|jpe?g|webp|gif|bmp|svg|avif|ico|tiff?)$/i.test(fileName);
         if (mimeType && !mimeType.startsWith('image/') && !hasImageExt) {
           showToast('Unsupported file type — please use an image');
@@ -2236,7 +2255,6 @@
 
         setStatus(`Decoding "${fileName}"...`);
 
-        // Helper to load an HTMLImageElement from a URL (DataURL or ObjectURL)
         const decodeViaImageElement = (srcUrl) =>
           new Promise((resolve, reject) => {
             const img = new Image();
@@ -2292,7 +2310,7 @@
           }
         }
 
-        // Strategy 3: createImageBitmap (handles raw clipboard blobs & modern codecs like AVIF/WEBP)
+        // Strategy 3: createImageBitmap
         try {
           if (typeof createImageBitmap === 'function') {
             const bitmap = await createImageBitmap(fileOrBlob);
@@ -2317,7 +2335,6 @@
       function extractImageFromTransfer(transferObj) {
         if (!transferObj) return null;
 
-        // 1. Check `files` list first
         if (transferObj.files && transferObj.files.length > 0) {
           for (let i = 0; i < transferObj.files.length; i++) {
             const f = transferObj.files[i];
@@ -2325,11 +2342,9 @@
               return f;
             }
           }
-          // Fallback to first file if browser didn't populate MIME type
           return transferObj.files[0];
         }
 
-        // 2. Check `items` (crucial for screenshots pasted directly from OS clipboard!)
         if (transferObj.items && transferObj.items.length > 0) {
           for (let i = 0; i < transferObj.items.length; i++) {
             const item = transferObj.items[i];
@@ -2341,33 +2356,6 @@
         }
 
         return null;
-      }
-
-      /**
-       * Measures the true rendered glyph width-to-height ratio in JetBrains Mono
-       * so every output grid preserves the exact visual aspect ratio of the source image.
-       */
-      function measureCharacterAspectRatio() {
-        const probe = document.createElement('span');
-        probe.textContent = 'MMMMMMMMMM';
-        probe.style.position = 'fixed';
-        probe.style.visibility = 'hidden';
-        probe.style.pointerEvents = 'none';
-        probe.style.whiteSpace = 'pre';
-        probe.style.fontFamily = "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace";
-        probe.style.fontSize = '20px';
-        probe.style.lineHeight = '1';
-        probe.style.letterSpacing = `${state.letterSpacing}em`;
-        document.body.appendChild(probe);
-
-        const rect = probe.getBoundingClientRect();
-        document.body.removeChild(probe);
-
-        if (rect.width > 0 && rect.height > 0) {
-          const singleCharW = rect.width / 10;
-          return singleCharW / rect.height;
-        }
-        return 0.6;
       }
 
       /**
@@ -2499,7 +2487,7 @@
         const cqwFactor = (100 / (cols * 0.62)).toFixed(3);
         const responsiveFontExpr = `clamp(4px, ${cqwFactor}cqw, ${Math.max(12, fixedFontPx + 4)}px)`;
 
-        const innerGlyphHtml = state.htmlLinesCache.join('\n');
+        const innerGlyphHtml = buildHtmlLinesFromGrid().join('\n');
         const spanMatches = innerGlyphHtml.match(/<span /g);
         const spanCount = spanMatches ? spanMatches.length : 0;
 
@@ -2610,7 +2598,7 @@
           : 'translateX(0px)';
         els.htmlScaleDesc.textContent = state.htmlExport.responsive
           ? 'Fluid cqw / clamp() fit'
-          : `Fixed ${state.fontSize}px glyph size`;
+          : `Fixed ${state.fontSize}% glyph scale`;
 
         const { markup, spanCount, kbLabel } = buildHtmlExportSnippet();
 
@@ -2708,7 +2696,7 @@
           '<head>',
           '  <meta charset="UTF-8" />',
           '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
-          `  <title>Claude Glyph Art (${state.lastCols}×${state.lastRows})</title>`,
+          `  <title>Claude Art (${state.lastCols}×${state.lastRows})</title>`,
           '  <style>',
           `    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: ${pageBg}; }`,
           '    .stage { width: 100%; max-width: 960px; }',
@@ -2726,18 +2714,18 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `claude-glyph-${state.lastCols}x${state.lastRows}.html`;
+        link.download = `claude-art-${state.lastCols}x${state.lastRows}.html`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-        showToast(`Downloaded claude-glyph-${state.lastCols}x${state.lastRows}.html`);
+        showToast(`Downloaded claude-art-${state.lastCols}x${state.lastRows}.html`);
         setStatus(`Exported standalone HTML file (${state.lastCols} × ${state.lastRows}).`);
       }
 
       /**
-       * Exports the glyph artwork as a crisp 2x Retina PNG strictly locked to the
+       * Exports the glyph artwork as a crisp 3x Retina PNG strictly locked to the
        * source image's true aspect ratio with uniform geometric glyph cells.
        */
       function exportPng() {
@@ -2748,7 +2736,7 @@
         if (rows === 0 || cols === 0) return;
 
         const { artW, artH } = computeConstantArtworkBox();
-        const scale = 3; // High-resolution 3x crisp export
+        const scale = 3;
         const exportArtW = Math.round(artW * scale);
         const exportArtH = Math.round(artH * scale);
         const padding = 48 * scale;
@@ -2805,7 +2793,7 @@
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          link.download = `claude-glyph-${cols}x${rows}-2x.png`;
+          link.download = `claude-art-${cols}x${rows}-3x.png`;
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
@@ -2842,7 +2830,6 @@
         const fontPx = Math.max(3, Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult);
         const maxAllowedGlyphW = cellW * 0.94 * scaleMult;
 
-        // Group text nodes by fill color for compact, clean SVG output
         const colorBuckets = new Map();
 
         for (let y = 0; y < rows; y++) {
@@ -2855,7 +2842,7 @@
             if (!cell || cell.ch === ' ' || !cell.color) continue;
 
             const centerX = padding + (x + 0.5) * cellW;
-            const naturalW = getGlyphWidthRatio(glyphCtx, cell.ch) * fontPx;
+            const naturalW = getGlyphWidthRatio(measureCtx, cell.ch) * fontPx;
 
             const cxStr = centerX.toFixed(2);
             const cyStr = centerY.toFixed(2);
@@ -2907,7 +2894,7 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `claude-glyph-${cols}x${rows}.svg`;
+        link.download = `claude-art-${cols}x${rows}.svg`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -3024,7 +3011,6 @@
           if (file) {
             loadImageBlob(file, file.name);
           }
-          // Reset value so picking the exact same file twice still fires `change`
           e.target.value = '';
         });
 
@@ -3116,7 +3102,6 @@
             return;
           }
 
-          // Optional: support pasting a data:image/... URL string
           const pastedText = clipData.getData && clipData.getData('text/plain');
           if (pastedText && /^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(pastedText.trim())) {
             e.preventDefault();
@@ -3255,12 +3240,14 @@
         els.zoomResetBtn.addEventListener('click', fitArtworkToStage);
         els.zoomInBtn.addEventListener('click', () => setZoomAtPoint(state.zoom * 1.2));
 
-        // Smooth Mouse-Wheel / Trackpad Zoom centered on cursor (no Ctrl key required)
+        // Smooth Mouse-Wheel / Trackpad Zoom centered on cursor
         els.previewViewport.addEventListener(
           'wheel',
           (e) => {
             e.preventDefault();
-            const zoomFactor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+            e.stopPropagation();
+            const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+            const zoomFactor = delta < 0 ? 1.12 : 1 / 1.12;
             setZoomAtPoint(state.zoom * zoomFactor, e.clientX, e.clientY);
           },
           { passive: false }
@@ -3335,7 +3322,7 @@
       }
 
       /**
-       * Bootstraps Claude Glyph Studio on page load.
+       * Bootstraps Claude Art on page load.
        */
       function init() {
         startClaudeSpinner();
