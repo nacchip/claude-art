@@ -1,0 +1,3356 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLAUDE GLYPH STUDIO — ASCII &amp; Unicode Halftone Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+          },
+          colors: {
+            terracotta: {
+              DEFAULT: '#D97757',
+              hover: '#C86646',
+              soft: '#E89B7C',
+              deep: '#7A4230',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Anthropic / Claude Code Design Tokens */
+    :root {
+      --bg-app: #191919;
+      --bg-surface: #20201E;
+      --bg-elevated: #282825;
+      --bg-elevated-hover: #30302C;
+      --border-subtle: #33332F;
+      --border-strong: #45453F;
+      --text-primary: #F4F3EE;
+      --text-secondary: #ABA79E;
+      --text-muted: #78746C;
+      --accent: #D97757;
+      --accent-hover: #C86646;
+      --accent-soft: #E89B7C;
+      --accent-glow: rgba(217, 119, 87, 0.22);
+      --selection-bg: rgba(217, 119, 87, 0.28);
+      --shadow-card: 0 18px 48px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.03);
+    }
+
+    html.editorial-light {
+      --bg-app: #F4F3EE;
+      --bg-surface: #FAF9F6;
+      --bg-elevated: #EFECE4;
+      --bg-elevated-hover: #E7E3D9;
+      --border-subtle: #E2DFD7;
+      --border-strong: #CEC9BE;
+      --text-primary: #1A1918;
+      --text-secondary: #5A5751;
+      --text-muted: #878279;
+      --accent: #D97757;
+      --accent-hover: #C45D3B;
+      --accent-soft: #C45D3B;
+      --accent-glow: rgba(217, 119, 87, 0.16);
+      --selection-bg: rgba(217, 119, 87, 0.22);
+      --shadow-card: 0 20px 50px -16px rgba(26, 25, 24, 0.14), 0 0 0 1px rgba(26, 25, 24, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background-color: var(--selection-bg);
+      color: var(--text-primary);
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease;
+    }
+
+    /* Subtle Terminal Scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* Custom Studio Sliders with Live Terracotta Progress Fill */
+    input[type='range'].studio-slider {
+      --slider-pct: 50%;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 20px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type='range'].studio-slider:focus {
+      outline: none;
+    }
+
+    input[type='range'].studio-slider::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(
+        to right,
+        #D97757 0%,
+        #D97757 var(--slider-pct),
+        var(--border-subtle) var(--slider-pct),
+        var(--border-subtle) 100%
+      );
+      transition: background 0.08s ease;
+    }
+
+    input[type='range'].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #D97757;
+      border: 2px solid var(--bg-surface);
+      margin-top: -5px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(217, 119, 87, 0);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.16s ease,
+                  box-shadow 0.16s ease;
+    }
+
+    input[type='range'].studio-slider:hover::-webkit-slider-thumb {
+      transform: scale(1.18);
+      background: #E89B7C;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 0 4px var(--accent-glow);
+    }
+
+    input[type='range'].studio-slider:active::-webkit-slider-thumb {
+      transform: scale(1.08);
+    }
+
+    input[type='range'].studio-slider::-moz-range-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(
+        to right,
+        #D97757 0%,
+        #D97757 var(--slider-pct),
+        var(--border-subtle) var(--slider-pct),
+        var(--border-subtle) 100%
+      );
+    }
+
+    input[type='range'].studio-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #D97757;
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
+    }
+
+    /* Glyph Graphic Canvas Stage */
+    #glyphCanvas {
+      display: block;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #previewViewport {
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #previewViewport.is-panning {
+      cursor: grabbing;
+    }
+
+    /* Architectural Dot Grid Stage */
+    .stage-grid {
+      background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* Staggered Entrance Reveal on Page Load */
+    @keyframes sectionEntrance {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .stagger-in {
+      opacity: 0;
+      animation: sectionEntrance 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Header Spinner Pulse & Processing State */
+    @keyframes terracottaPulse {
+      0%, 100% {
+        color: #D97757;
+        transform: scale(1) rotate(0deg);
+      }
+      50% {
+        color: #E89B7C;
+        transform: scale(1.14) rotate(12deg);
+      }
+    }
+
+    .spinner-pulse {
+      display: inline-block;
+      animation: terracottaPulse 2.6s ease-in-out infinite;
+    }
+
+    /* Terracotta Laser Scanline + Wave Reveal Animation */
+    @keyframes scanlineSweep {
+      0% {
+        transform: translateY(-100%);
+        opacity: 0.95;
+      }
+      70% {
+        opacity: 0.65;
+      }
+      100% {
+        transform: translateY(100%);
+        opacity: 0;
+      }
+    }
+
+    @keyframes glyphWaveReveal {
+      0% {
+        opacity: 0.2;
+        filter: brightness(1.42) contrast(1.12);
+        transform: translateY(4px) scale(0.994);
+      }
+      100% {
+        opacity: 1;
+        filter: brightness(1) contrast(1);
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .reveal-active #glyphCanvas {
+      animation: glyphWaveReveal 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .scanline-overlay {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(217, 119, 87, 0.14) 47%,
+        rgba(232, 155, 124, 0.38) 50%,
+        rgba(217, 119, 87, 0.1) 53%,
+        transparent 100%
+      );
+      opacity: 0;
+    }
+
+    .reveal-active .scanline-overlay {
+      animation: scanlineSweep 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Dropzone Drag-Over Pulse */
+    @keyframes dropBorderPulse {
+      0%, 100% {
+        border-color: #D97757;
+        box-shadow: 0 0 0 0 rgba(217, 119, 87, 0.28);
+      }
+      50% {
+        border-color: #E89B7C;
+        box-shadow: 0 0 0 5px rgba(217, 119, 87, 0.14);
+      }
+    }
+
+    .dropzone-active {
+      animation: dropBorderPulse 1.3s ease-in-out infinite;
+    }
+
+    /* Tactile Card Physics */
+    .tactile-card {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.18s ease,
+                  background-color 0.18s ease,
+                  box-shadow 0.18s ease;
+    }
+
+    .tactile-card:hover {
+      transform: translateY(-1.5px);
+    }
+
+    .tactile-card:active {
+      transform: translateY(0px) scale(0.985);
+    }
+
+    /* Active Preset / Sample Card Indicator */
+    .card-selected {
+      border-color: #D97757 !important;
+      box-shadow: 0 0 0 1px #D97757, 0 8px 20px -8px rgba(217, 119, 87, 0.35);
+    }
+
+    /* Floating Toast Notification */
+    @keyframes toastSlideUp {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 14px) scale(0.95);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+    }
+
+    .toast-visible {
+      animation: toastSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Full-Viewport Window Drag Overlay */
+    @keyframes overlayFadeIn {
+      from {
+        opacity: 0;
+        backdrop-filter: blur(0px);
+      }
+      to {
+        opacity: 1;
+        backdrop-filter: blur(8px);
+      }
+    }
+
+    .global-drop-visible {
+      animation: overlayFadeIn 0.18s ease-out forwards;
+    }
+
+    /* Export HTML Modal Transitions */
+    @keyframes modalBackdropFade {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes modalPanelPop {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.975);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .modal-open {
+      animation: modalBackdropFade 0.2s ease-out forwards;
+    }
+
+    .modal-open .modal-panel {
+      animation: modalPanelPop 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Save Dropdown Menu Animation */
+    @keyframes dropdownPop {
+      0% {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .dropdown-open {
+      animation: dropdownPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Checkerboard backdrop for transparent preview mode inside modal */
+    .transparent-checker {
+      background-image:
+        linear-gradient(45deg, rgba(128, 128, 128, 0.12) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(128, 128, 128, 0.12) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(128, 128, 128, 0.12) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(128, 128, 128, 0.12) 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    /* Ambient Sparkle Shimmer subtle glow */
+    .shimmer-active #glyphCanvas {
+      filter: drop-shadow(0 0 8px rgba(217, 119, 87, 0.24));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Full-Viewport Drag & Drop Overlay -->
+  <div
+    id="globalDropOverlay"
+    class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-6 bg-black/75"
+  >
+    <div
+      class="w-full max-w-lg rounded-3xl border-2 border-dashed border-[#D97757] p-10 text-center shadow-2xl"
+      style="background-color: var(--bg-surface);"
+    >
+      <div class="font-mono text-2xl text-[#D97757] mb-3 tracking-widest">
+        ✢ ✳ ✶ ✻ ✽
+      </div>
+      <h2 class="font-mono text-base font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-primary);">
+        Drop Image to Render Glyphs
+      </h2>
+      <p class="text-xs" style="color: var(--text-secondary);">
+        Release anywhere to convert into Claude Unicode &amp; ASCII halftone
+      </p>
+    </div>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header
+    class="sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-200"
+    style="background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent); border-color: var(--border-subtle);"
+  >
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <!-- Brand Identity & Live Claude Code Terminal Spinner -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div
+          class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          aria-hidden="true"
+        >
+          <span id="headerSpinner" class="font-mono text-base font-semibold text-[#D97757] spinner-pulse select-none">✻</span>
+        </div>
+        <div class="flex items-baseline gap-2.5 min-w-0">
+          <h1 class="font-mono text-xs sm:text-sm font-semibold tracking-wider uppercase truncate" style="color: var(--text-primary);">
+            CLAUDE GLYPH STUDIO
+          </h1>
+          <span
+            class="hidden md:inline-block font-mono text-[10px] px-2 py-0.5 rounded-full border"
+            style="color: var(--text-secondary); background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          >
+            ASCII &amp; UNICODE HALFTONE
+          </span>
+        </div>
+      </div>
+
+      <!-- Right Toolbar Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="tactile-card inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer hover:border-[#D97757]"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+          title="Switch between CLI Dark and Editorial Light modes"
+        >
+          <span id="themeIcon" class="font-mono text-[#D97757]">✻</span>
+          <span id="themeLabel" class="hidden md:inline">CLI Dark</span>
+        </button>
+
+        <button
+          id="copyTextBtn"
+          type="button"
+          class="tactile-card inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer hover:border-[#D97757]"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+          title="Copy plain ASCII / Unicode text to clipboard"
+        >
+          <span class="font-mono text-[#D97757]">#</span>
+          <span id="copyTextLabel" class="hidden sm:inline">Copy ASCII</span>
+        </button>
+
+        <button
+          id="openHtmlModalBtn"
+          type="button"
+          class="tactile-card inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer hover:border-[#D97757]"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+          title="Generate self-contained colored HTML <span> snippet for your website"
+        >
+          <span class="font-mono text-[#D97757]">&lt;/&gt;</span>
+          <span class="hidden sm:inline">Export HTML</span>
+        </button>
+
+        <!-- Unified Save Dropdown Button (PNG & SVG) -->
+        <div id="saveMenuContainer" class="relative">
+          <button
+            id="saveMenuBtn"
+            type="button"
+            aria-haspopup="true"
+            aria-expanded="false"
+            class="tactile-card inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#D97757] hover:bg-[#C86646] cursor-pointer shadow-sm"
+            title="Save artwork as PNG or SVG"
+          >
+            <span class="font-mono">↓</span>
+            <span>Save</span>
+            <svg
+              id="saveMenuChevron"
+              class="w-3.5 h-3.5 opacity-90 transition-transform duration-150"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </button>
+
+          <!-- Dropdown Panel -->
+          <div
+            id="saveDropdownMenu"
+            role="menu"
+            class="hidden absolute right-0 mt-2 w-60 rounded-xl border p-1.5 z-50 origin-top-right"
+            style="background-color: var(--bg-surface); border-color: var(--border-subtle); box-shadow: var(--shadow-card);"
+          >
+            <div class="px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
+              Export Artwork
+            </div>
+
+            <button
+              id="downloadPngBtn"
+              type="button"
+              role="menuitem"
+              class="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer hover:bg-[#D97757]/12 group"
+            >
+              <span
+                class="w-7 h-7 rounded-md border font-mono text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 transition-colors group-hover:border-[#D97757] text-[#D97757]"
+                style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+              >
+                PNG
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-medium" style="color: var(--text-primary);">Save as PNG</span>
+                  <span class="font-mono text-[10px] text-[#D97757]">3× Retina</span>
+                </div>
+                <span class="block text-[11px] truncate" style="color: var(--text-muted);">
+                  High-DPI raster image
+                </span>
+              </div>
+            </button>
+
+            <button
+              id="downloadSvgBtn"
+              type="button"
+              role="menuitem"
+              class="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer hover:bg-[#D97757]/12 group mt-0.5"
+            >
+              <span
+                class="w-7 h-7 rounded-md border font-mono text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 transition-colors group-hover:border-[#D97757] text-[#D97757]"
+                style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+              >
+                SVG
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-medium" style="color: var(--text-primary);">Save as SVG</span>
+                  <span class="font-mono text-[10px]" style="color: var(--text-secondary);">Vector</span>
+                </div>
+                <span class="block text-[11px] truncate" style="color: var(--text-muted);">
+                  Infinite scale for web &amp; print
+                </span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Controls Sidebar + Interactive Preview Stage -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[390px_minmax(0,1fr)]">
+    <!-- Left Controls Sidebar -->
+    <aside
+      class="border-b lg:border-b-0 lg:border-r p-4 sm:p-5 space-y-5 lg:h-[calc(100vh-3.5rem)] lg:sticky lg:top-14 lg:overflow-y-auto"
+      style="background-color: var(--bg-surface); border-color: var(--border-subtle);"
+    >
+      <!-- 01 / Image Source -->
+      <section class="space-y-2.5 stagger-in" style="animation-delay: 0.03s;">
+        <div class="flex items-center justify-between">
+          <label class="font-mono text-[11px] uppercase tracking-wider font-semibold" style="color: var(--text-secondary);">
+            01 / Image Source
+          </label>
+          <span id="sourceDimensions" class="font-mono text-[11px]" style="color: var(--text-muted);">560 × 560 px</span>
+        </div>
+
+        <!-- Hidden File Input placed cleanly outside dropzone click bubble -->
+        <input
+          id="fileInput"
+          type="file"
+          accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.avif"
+          class="hidden"
+        />
+
+        <!-- Interactive Dropzone + Global Paste Support -->
+        <div
+          id="dropZone"
+          tabindex="0"
+          role="button"
+          aria-label="Drop image anywhere, paste from clipboard, or click to browse file"
+          class="tactile-card group relative rounded-xl border border-dashed p-3.5 text-center cursor-pointer hover:border-[#D97757] focus:outline-none focus:border-[#D97757]"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+        >
+          <div class="flex flex-col items-center gap-2">
+            <div class="font-mono text-sm text-[#D97757] tracking-widest transition-transform duration-200 group-hover:scale-110">
+              ✢ ✳ ✶ ✻ ✽
+            </div>
+            <p class="text-xs font-medium" style="color: var(--text-primary);">
+              Drop image anywhere, paste (<span class="font-mono text-[11px] px-1 py-0.5 rounded border" style="border-color: var(--border-subtle); background-color: var(--bg-surface);">Ctrl/⌘V</span>), or
+              <button
+                id="browseTriggerBtn"
+                type="button"
+                class="text-[#D97757] hover:text-[#E89B7C] underline underline-offset-2 font-semibold cursor-pointer"
+              >
+                browse
+              </button>
+            </p>
+            <p class="text-[11px]" style="color: var(--text-muted);">
+              PNG, JPG, WEBP, SVG, GIF — 100% local in-browser rendering
+            </p>
+          </div>
+
+          <!-- Active Loaded Image Thumbnail Pill -->
+          <div
+            id="sourceBadge"
+            class="mt-3 pt-2.5 border-t flex items-center justify-between gap-2.5 text-left"
+            style="border-color: var(--border-subtle);"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img
+                id="sourceThumb"
+                alt="Loaded source preview"
+                class="w-8 h-8 rounded-md object-cover border shrink-0 bg-black/20"
+                style="border-color: var(--border-subtle);"
+              />
+              <div class="min-w-0">
+                <p id="sourceFileName" class="font-mono text-[11px] font-medium truncate" style="color: var(--text-primary);">
+                  scene-01-bust.procedural
+                </p>
+                <p id="sourceSubInfo" class="font-mono text-[10px] truncate" style="color: var(--text-muted);">
+                  Procedural Sample · Ready
+                </p>
+              </div>
+            </div>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#D97757]/15 text-[#D97757] shrink-0">
+              ACTIVE
+            </span>
+          </div>
+        </div>
+
+        <!-- Sample Scenes -->
+        <div class="space-y-1.5 pt-0.5">
+          <span class="block font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
+            Procedural Sample Scenes
+          </span>
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              data-sample="bust"
+              class="sample-btn tactile-card card-selected px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
+              style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+            >
+              <span class="block font-mono text-[#D97757] text-[10px]">01 · BUST</span>
+              <span class="block truncate">Portrait / Bust</span>
+            </button>
+            <button
+              type="button"
+              data-sample="starburst"
+              class="sample-btn tactile-card px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
+              style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+            >
+              <span class="block font-mono text-[#D97757] text-[10px]">02 · ORBIT</span>
+              <span class="block truncate">Sparkle / Orbit</span>
+            </button>
+            <button
+              type="button"
+              data-sample="horizon"
+              class="sample-btn tactile-card px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
+              style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+            >
+              <span class="block font-mono text-[#D97757] text-[10px]">03 · RIDGE</span>
+              <span class="block truncate">Ridges / Topo</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 / Claude Style Presets -->
+      <section class="space-y-2.5 pt-3 border-t stagger-in" style="border-color: var(--border-subtle); animation-delay: 0.08s;">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[11px] uppercase tracking-wider font-semibold" style="color: var(--text-secondary);">
+            02 / Claude Style Presets
+          </span>
+          <span class="font-mono text-[10px]" style="color: var(--text-muted);">1-CLICK</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-preset="claude-cli"
+            class="preset-btn tactile-card card-selected relative rounded-xl p-2.5 text-left border cursor-pointer"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          >
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-mono text-xs font-semibold" style="color: var(--text-primary);">Claude Code CLI</span>
+              <span class="preset-dot font-mono text-[11px] text-[#D97757]">✻</span>
+            </div>
+            <p class="text-[11px] leading-snug" style="color: var(--text-secondary);">
+              Deep charcoal, terracotta &amp; terminal sparkles.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            data-preset="terminal-sparkles"
+            class="preset-btn tactile-card relative rounded-xl p-2.5 text-left border cursor-pointer"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          >
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-mono text-xs font-semibold" style="color: var(--text-primary);">Terminal Sparkles</span>
+              <span class="preset-dot font-mono text-[11px] text-[#D97757]">✳</span>
+            </div>
+            <p class="text-[11px] leading-snug" style="color: var(--text-secondary);">
+              Editorial paper light with crisp coral stars.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            data-preset="dense-halftone"
+            class="preset-btn tactile-card relative rounded-xl p-2.5 text-left border cursor-pointer"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          >
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-mono text-xs font-semibold" style="color: var(--text-primary);">Dense Halftone</span>
+              <span class="preset-dot font-mono text-[11px] text-[#D97757]">#</span>
+            </div>
+            <p class="text-[11px] leading-snug" style="color: var(--text-secondary);">
+              High-density grid that resolves into smooth tone.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            data-preset="editorial-stipple"
+            class="preset-btn tactile-card relative rounded-xl p-2.5 text-left border cursor-pointer"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          >
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-mono text-xs font-semibold" style="color: var(--text-primary);">Editorial Stipple</span>
+              <span class="preset-dot font-mono text-[11px] text-[#D97757]">✢</span>
+            </div>
+            <p class="text-[11px] leading-snug" style="color: var(--text-secondary);">
+              Airy dots, pluses &amp; minimalist starbursts.
+            </p>
+          </button>
+        </div>
+      </section>
+
+      <!-- 03 / Glyph Resolution / Density -->
+      <section class="space-y-2.5 pt-3 border-t stagger-in" style="border-color: var(--border-subtle); animation-delay: 0.13s;">
+        <div class="flex items-center justify-between">
+          <label for="colsSlider" class="font-mono text-[11px] uppercase tracking-wider font-semibold" style="color: var(--text-secondary);">
+            03 / Glyph Resolution
+          </label>
+          <span id="liveGridBadge" class="font-mono text-[11px] text-[#D97757] font-medium">112 × 63 glyphs</span>
+        </div>
+
+        <div
+          class="rounded-xl p-3 border space-y-2.5"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+        >
+          <div class="flex items-center justify-between text-[11px]">
+            <span style="color: var(--text-muted);">Pixelated</span>
+            <span id="colsValue" class="font-mono text-xs font-semibold" style="color: var(--text-primary);">112 cols</span>
+            <span style="color: var(--text-muted);">High Detail</span>
+          </div>
+
+          <input id="colsSlider" type="range" min="24" max="220" step="2" value="112" class="studio-slider" />
+
+          <!-- Quick-click Density Step Pills -->
+          <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+            <button
+              type="button"
+              data-cols="38"
+              class="density-pill py-1 px-1.5 rounded-md font-mono text-[10px] border text-center transition-colors cursor-pointer hover:border-[#D97757]"
+              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+            >
+              Low / Pixel
+            </button>
+            <button
+              type="button"
+              data-cols="84"
+              class="density-pill py-1 px-1.5 rounded-md font-mono text-[10px] border text-center transition-colors cursor-pointer hover:border-[#D97757]"
+              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+            >
+              Medium
+            </button>
+            <button
+              type="button"
+              data-cols="132"
+              class="density-pill py-1 px-1.5 rounded-md font-mono text-[10px] border text-center transition-colors cursor-pointer hover:border-[#D97757]"
+              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+            >
+              High
+            </button>
+            <button
+              type="button"
+              data-cols="188"
+              class="density-pill py-1 px-1.5 rounded-md font-mono text-[10px] border text-center transition-colors cursor-pointer hover:border-[#D97757]"
+              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+            >
+              Ultra
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 / Glyphs & Palette -->
+      <section class="space-y-3 pt-3 border-t stagger-in" style="border-color: var(--border-subtle); animation-delay: 0.18s;">
+        <span class="block font-mono text-[11px] uppercase tracking-wider font-semibold" style="color: var(--text-secondary);">
+          04 / Glyphs &amp; Palette
+        </span>
+
+        <div class="space-y-1.5">
+          <label for="rampSelect" class="block text-xs font-medium" style="color: var(--text-primary);">
+            Character Ramp
+          </label>
+          <select
+            id="rampSelect"
+            class="w-full rounded-lg px-3 py-2 text-xs font-mono border outline-none transition-colors focus:border-[#D97757] cursor-pointer"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+          >
+            <option value="claude-stars">Claude Stars &amp; Blocks (· : + * ✢ ✳ ✶ ✻ ✽ #)</option>
+            <option value="classic-cli">Classic CLI ( . : - = + * # % @ )</option>
+            <option value="blocks-shades">Blocks &amp; Shades ( · ░ ▒ ▓ █ )</option>
+            <option value="minimal-stars">Editorial Stipple ( · + * ✳ ✻ )</option>
+          </select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="colorModeSelect" class="block text-xs font-medium" style="color: var(--text-primary);">
+            Color Palette
+          </label>
+          <select
+            id="colorModeSelect"
+            class="w-full rounded-lg px-3 py-2 text-xs font-medium border outline-none transition-colors focus:border-[#D97757] cursor-pointer"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+          >
+            <option value="claude-duotone">Claude Duotone (Terracotta + Cream)</option>
+            <option value="cli-gradient">CLI Gradient (Umber → Terracotta → Peach → Cream)</option>
+            <option value="mono-terracotta">Monochrome Terracotta (#D97757)</option>
+            <option value="warm-clamped">Warm Anthropic Tints</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 05 / Tone & Typography -->
+      <section class="space-y-3.5 pt-3 border-t stagger-in" style="border-color: var(--border-subtle); animation-delay: 0.23s;">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[11px] uppercase tracking-wider font-semibold" style="color: var(--text-secondary);">
+            05 / Tone &amp; Typography
+          </span>
+          <button
+            id="resetParamsBtn"
+            type="button"
+            class="font-mono text-[11px] text-[#D97757] hover:underline cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+
+        <!-- Font Size / Cell Fill Scale -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="fontSizeSlider" style="color: var(--text-primary);">Glyph Scale</label>
+            <span id="fontSizeValue" class="font-mono text-[#D97757]">100%</span>
+          </div>
+          <input id="fontSizeSlider" type="range" min="65" max="135" step="5" value="100" class="studio-slider" />
+        </div>
+
+        <!-- Line Spacing -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="lineHeightSlider" style="color: var(--text-primary);">Row Aspect Ratio</label>
+            <span id="lineHeightValue" class="font-mono text-[#D97757]">1.15</span>
+          </div>
+          <input id="lineHeightSlider" type="range" min="0.80" max="1.65" step="0.05" value="1.15" class="studio-slider" />
+        </div>
+
+        <!-- Letter Spacing / Horizontal Cell Padding -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="letterSpacingSlider" style="color: var(--text-primary);">Cell Spacing</label>
+            <span id="letterSpacingValue" class="font-mono text-[#D97757]">0.00em</span>
+          </div>
+          <input id="letterSpacingSlider" type="range" min="0.00" max="0.24" step="0.02" value="0.00" class="studio-slider" />
+        </div>
+
+        <!-- Contrast -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="contrastSlider" style="color: var(--text-primary);">Contrast</label>
+            <span id="contrastValue" class="font-mono text-[#D97757]">1.20</span>
+          </div>
+          <input id="contrastSlider" type="range" min="0.4" max="2.2" step="0.05" value="1.20" class="studio-slider" />
+        </div>
+
+        <!-- Brightness -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="brightnessSlider" style="color: var(--text-primary);">Brightness</label>
+            <span id="brightnessValue" class="font-mono text-[#D97757]">0</span>
+          </div>
+          <input id="brightnessSlider" type="range" min="-80" max="80" step="2" value="0" class="studio-slider" />
+        </div>
+
+        <!-- Invert Luminance -->
+        <label
+          class="flex items-center justify-between p-2.5 rounded-xl border cursor-pointer select-none transition-colors hover:border-[#D97757]"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+        >
+          <div>
+            <span class="block text-xs font-medium" style="color: var(--text-primary);">Invert Luminance</span>
+            <span class="block text-[11px]" style="color: var(--text-muted);">Swap dense highlights and negative space</span>
+          </div>
+          <input id="invertCheckbox" type="checkbox" class="sr-only peer" />
+          <div
+            class="w-9 h-5 rounded-full relative transition-colors border peer-checked:bg-[#D97757] peer-checked:border-[#D97757]"
+            style="background-color: var(--bg-surface); border-color: var(--border-subtle);"
+          >
+            <span
+              id="invertKnob"
+              class="w-3.5 h-3.5 rounded-full bg-white absolute top-[2px] left-[2px] transition-transform duration-150"
+            ></span>
+          </div>
+        </label>
+      </section>
+    </aside>
+
+    <!-- Right Interactive Preview Stage -->
+    <section class="flex flex-col min-w-0 stage-grid relative">
+      <!-- Stage Subheader: Aspect Ratio Telemetry & Zoom/Fit Controls -->
+      <div
+        class="px-4 sm:px-6 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs"
+        style="background-color: color-mix(in srgb, var(--bg-surface) 86%, transparent); border-color: var(--border-subtle); backdrop-filter: blur(8px);"
+      >
+        <div class="flex items-center gap-3 font-mono text-[11px]" style="color: var(--text-secondary);">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#D97757] animate-pulse"></span>
+            <span id="gridStats">112 × 63 glyphs</span>
+          </span>
+          <span class="hidden sm:inline" style="color: var(--text-muted);">•</span>
+          <span id="activePresetBadge" class="hidden sm:inline text-[#D97757]">Claude Code CLI</span>
+          <span class="hidden md:inline" style="color: var(--text-muted);">•</span>
+          <span id="aspectTelemetry" class="hidden md:inline" style="color: var(--text-muted);">Aspect Locked</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Ambient Sparkle Shimmer Toggle -->
+          <button
+            id="shimmerToggleBtn"
+            type="button"
+            class="px-2.5 h-7 rounded-md font-mono text-[11px] border inline-flex items-center gap-1.5 transition-colors cursor-pointer hover:border-[#D97757]"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);"
+            title="Subtle live twinkle on Claude star glyphs"
+          >
+            <span class="text-[#D97757]">✳</span>
+            <span class="hidden sm:inline">Shimmer</span>
+          </button>
+
+          <button
+            id="fitStageBtn"
+            type="button"
+            class="px-2.5 h-7 rounded-md font-mono text-[11px] border flex items-center justify-center transition-colors cursor-pointer hover:border-[#D97757]"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+            title="Fit artwork cleanly inside viewport"
+          >
+            Fit
+          </button>
+          <button
+            id="zoomOutBtn"
+            type="button"
+            class="w-7 h-7 rounded-md font-mono text-xs border flex items-center justify-center transition-colors cursor-pointer hover:border-[#D97757]"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+            title="Zoom out"
+          >
+            −
+          </button>
+          <button
+            id="zoomResetBtn"
+            type="button"
+            class="px-2.5 h-7 rounded-md font-mono text-[11px] border flex items-center justify-center transition-colors cursor-pointer hover:border-[#D97757]"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+            title="Reset zoom to 100%"
+          >
+            <span id="zoomLabel">100%</span>
+          </button>
+          <button
+            id="zoomInBtn"
+            type="button"
+            class="w-7 h-7 rounded-md font-mono text-xs border flex items-center justify-center transition-colors cursor-pointer hover:border-[#D97757]"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+            title="Zoom in"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <!-- Stage Viewport (Interactive Pan & Wheel Zoom Canvas) -->
+      <div
+        id="previewViewport"
+        class="flex-1 relative overflow-hidden min-h-[460px] flex items-center justify-center"
+        title="Drag to pan · Scroll wheel to zoom · Double-click to fit"
+      >
+        <div
+          id="panZoomLayer"
+          class="will-change-transform"
+          style="transform: translate3d(0px, 0px, 0px) scale(1); transform-origin: center center;"
+        >
+          <div
+            id="artFrame"
+            class="relative rounded-2xl border p-4 sm:p-5 transition-colors duration-200 overflow-hidden"
+            style="background-color: #191919; border-color: var(--border-subtle); box-shadow: var(--shadow-card);"
+          >
+            <div class="scanline-overlay" aria-hidden="true"></div>
+            <canvas id="glyphCanvas" aria-label="Generated ASCII and Unicode glyph artwork"></canvas>
+          </div>
+        </div>
+
+        <!-- Subtle Canvas Hint Pill -->
+        <div
+          class="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-md border font-mono text-[10px] opacity-80"
+          style="background-color: color-mix(in srgb, var(--bg-surface) 88%, transparent); border-color: var(--border-subtle); color: var(--text-muted);"
+        >
+          Scroll: Zoom · Drag: Pan · Dbl-Click: Fit
+        </div>
+      </div>
+
+      <!-- Toast Confirmation Pill -->
+      <div
+        id="toastPill"
+        role="status"
+        aria-live="polite"
+        class="hidden fixed bottom-12 left-1/2 z-40 px-4 py-2 rounded-full border shadow-xl font-mono text-xs items-center gap-2"
+        style="background-color: var(--bg-elevated); border-color: #D97757; color: var(--text-primary);"
+      >
+        <span class="text-[#D97757]">✻</span>
+        <span id="toastText">Copied to clipboard</span>
+      </div>
+
+      <!-- Bottom Terminal Status Footer -->
+      <footer
+        class="px-4 sm:px-6 py-2.5 border-t flex items-center justify-between gap-3 text-[11px] font-mono"
+        style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+      >
+        <div id="statusMessage" class="truncate">
+          <span class="text-[#D97757]">✻</span> Ready. Drop or paste (Ctrl/Cmd+V) any image, or pick a preset.
+        </div>
+        <div class="hidden md:block shrink-0" style="color: var(--text-muted);">
+          JetBrains Mono · Dynamic Glyph Aspect Lock · HTML &amp; 2× PNG
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Interactive HTML Snippet Export Modal -->
+  <div
+    id="htmlExportModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="htmlModalTitle"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm"
+  >
+    <div
+      class="modal-panel w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
+      style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+    >
+      <!-- Modal Header -->
+      <div
+        class="px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0"
+        style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="font-mono text-sm text-[#D97757]">&lt;/&gt;</span>
+          <div class="min-w-0">
+            <h2 id="htmlModalTitle" class="font-mono text-xs sm:text-sm font-semibold uppercase tracking-wider truncate">
+              Export Colored HTML Snippet
+            </h2>
+            <p class="text-[11px] truncate" style="color: var(--text-secondary);">
+              Run-length grouped <code class="font-mono text-[#D97757]">&lt;span style="color:#..."&gt;</code> markup ready for any website
+            </p>
+          </div>
+        </div>
+
+        <button
+          id="closeHtmlModalBtn"
+          type="button"
+          aria-label="Close HTML export modal"
+          class="w-8 h-8 rounded-lg border font-mono text-sm flex items-center justify-center transition-colors cursor-pointer hover:border-[#D97757]"
+          style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Configuration Bar -->
+      <div
+        class="px-5 py-3 border-b grid grid-cols-1 md:grid-cols-3 gap-2.5 shrink-0"
+        style="background-color: var(--bg-surface); border-color: var(--border-subtle);"
+      >
+        <!-- Toggle 1: Wrapper Styles & Font -->
+        <label
+          class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border cursor-pointer select-none transition-colors hover:border-[#D97757]"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+        >
+          <div class="min-w-0">
+            <span class="block text-xs font-medium truncate">Wrapper &amp; Font CSS</span>
+            <span class="block text-[10px] truncate" style="color: var(--text-muted);">
+              Include &lt;style&gt; + JetBrains Mono
+            </span>
+          </div>
+          <input id="htmlIncludeStylesToggle" type="checkbox" checked class="sr-only peer" />
+          <div
+            class="w-8 rounded-full relative shrink-0 transition-colors border peer-checked:bg-[#D97757] peer-checked:border-[#D97757]"
+            style="background-color: var(--bg-surface); border-color: var(--border-subtle); height: 18px;"
+          >
+            <span
+              id="htmlStylesKnob"
+              class="w-3 h-3 rounded-full bg-white absolute top-[2px] left-[2px] transition-transform duration-150"
+              style="transform: translateX(14px);"
+            ></span>
+          </div>
+        </label>
+
+        <!-- Toggle 2: Background Container -->
+        <label
+          class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border cursor-pointer select-none transition-colors hover:border-[#D97757]"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+        >
+          <div class="min-w-0">
+            <span class="block text-xs font-medium truncate">Container Backdrop</span>
+            <span id="htmlBgDesc" class="block text-[10px] truncate" style="color: var(--text-muted);">
+              Solid #191919 card surface
+            </span>
+          </div>
+          <input id="htmlIncludeBgToggle" type="checkbox" checked class="sr-only peer" />
+          <div
+            class="w-8 rounded-full relative shrink-0 transition-colors border peer-checked:bg-[#D97757] peer-checked:border-[#D97757]"
+            style="background-color: var(--bg-surface); border-color: var(--border-subtle); height: 18px;"
+          >
+            <span
+              id="htmlBgKnob"
+              class="w-3 h-3 rounded-full bg-white absolute top-[2px] left-[2px] transition-transform duration-150"
+              style="transform: translateX(14px);"
+            ></span>
+          </div>
+        </label>
+
+        <!-- Toggle 3: Responsive Container-Query Scaling vs Fixed px -->
+        <label
+          class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border cursor-pointer select-none transition-colors hover:border-[#D97757]"
+          style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+        >
+          <div class="min-w-0">
+            <span class="block text-xs font-medium truncate">Responsive Scaling</span>
+            <span id="htmlScaleDesc" class="block text-[10px] truncate" style="color: var(--text-muted);">
+              Fluid cqw / clamp() fit
+            </span>
+          </div>
+          <input id="htmlResponsiveToggle" type="checkbox" checked class="sr-only peer" />
+          <div
+            class="w-8 rounded-full relative shrink-0 transition-colors border peer-checked:bg-[#D97757] peer-checked:border-[#D97757]"
+            style="background-color: var(--bg-surface); border-color: var(--border-subtle); height: 18px;"
+          >
+            <span
+              id="htmlScaleKnob"
+              class="w-3 h-3 rounded-full bg-white absolute top-[2px] left-[2px] transition-transform duration-150"
+              style="transform: translateX(14px);"
+            ></span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Modal Tab Switcher (Code Markup vs Live Rendered Preview) & Markup Stats -->
+      <div
+        class="px-5 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0"
+        style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+      >
+        <div
+          class="inline-flex p-0.5 rounded-lg border"
+          style="background-color: var(--bg-surface); border-color: var(--border-subtle);"
+        >
+          <button
+            id="tabCodeBtn"
+            type="button"
+            class="px-3 py-1 rounded-md font-mono text-[11px] font-medium transition-colors cursor-pointer bg-[#D97757] text-white"
+          >
+            &lt;/&gt; HTML Code
+          </button>
+          <button
+            id="tabPreviewBtn"
+            type="button"
+            class="px-3 py-1 rounded-md font-mono text-[11px] font-medium transition-colors cursor-pointer"
+            style="color: var(--text-secondary);"
+          >
+            ✻ Live Webpage Preview
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 font-mono text-[11px]" style="color: var(--text-muted);">
+          <span id="htmlSpanStats">0 spans · 0 KB</span>
+        </div>
+      </div>
+
+      <!-- Modal Main Body: Code View or Rendered Live Preview -->
+      <div class="flex-1 min-h-[260px] overflow-auto relative" style="background-color: var(--bg-app);">
+        <!-- Code Panel -->
+        <div id="htmlCodePanel" class="p-4 sm:p-5 h-full">
+          <pre
+            id="htmlSnippetCode"
+            class="font-mono text-[11px] sm:text-xs leading-relaxed whitespace-pre-wrap break-all select-all p-4 rounded-xl border"
+            style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+          ></pre>
+        </div>
+
+        <!-- Live Webpage Preview Panel -->
+        <div id="htmlPreviewPanel" class="hidden p-4 sm:p-6 min-h-full flex items-center justify-center">
+          <div id="htmlLiveRenderMount" class="w-full max-w-2xl mx-auto"></div>
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div
+        class="px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-3 shrink-0"
+        style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+      >
+        <span class="font-mono text-[11px]" style="color: var(--text-muted);">
+          Zero external JS required · Paste directly into HTML, Webflow, Framer, or React
+        </span>
+
+        <div class="flex items-center gap-2 ml-auto">
+          <button
+            id="downloadHtmlFileBtn"
+            type="button"
+            class="tactile-card inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border cursor-pointer hover:border-[#D97757]"
+            style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+          >
+            <span class="font-mono text-[#D97757]">↓</span>
+            <span>Download .html</span>
+          </button>
+
+          <button
+            id="copyHtmlSnippetBtn"
+            type="button"
+            class="tactile-card inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#D97757] hover:bg-[#C86646] cursor-pointer shadow-sm"
+          >
+            <span class="font-mono">✻</span>
+            <span id="copyHtmlSnippetLabel">Copy HTML Snippet</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offscreen Canvases for Sampling & 2x Retina PNG Export -->
+  <canvas id="sourceCanvas" class="hidden"></canvas>
+  <canvas id="exportCanvas" class="hidden"></canvas>
+
+  <script>
+    /**
+     * CLAUDE GLYPH STUDIO
+     * Local ASCII & Unicode Glyph Halftone Studio in the aesthetic of Claude / Anthropic.
+     * Bulletproof File Upload, Window Drag & Drop, Global Clipboard Paste & Aspect-Locked Rendering.
+     */
+    (function () {
+      'use strict';
+
+      // Claude's signature Unicode asterisk sequence
+      const CLAUDE_SPINNER_FRAMES = ['·', '✢', '✳', '✶', '✻', '✽'];
+
+      // Glyph ramps ordered from sparse (dark/negative space) to dense (bright/accent)
+      const GLYPH_RAMPS = {
+        'claude-stars': ' ·:+*✢✳✶✻✽#',
+        'classic-cli': ' .:-=+*#%@',
+        'blocks-shades': ' ·░▒▓█',
+        'minimal-stars': ' ·+*✳✻',
+      };
+
+      // Curated Anthropic / Claude Style Presets
+      const PRESETS = {
+        'claude-cli': {
+          name: 'Claude Code CLI',
+          theme: 'dark',
+          cols: 112,
+          fontSize: 100,
+          lineHeight: 1.15,
+          letterSpacing: 0.0,
+          contrast: 1.20,
+          brightness: 0,
+          invert: false,
+          ramp: 'claude-stars',
+          colorMode: 'claude-duotone',
+        },
+        'terminal-sparkles': {
+          name: 'Terminal Sparkles',
+          theme: 'light',
+          cols: 104,
+          fontSize: 100,
+          lineHeight: 1.15,
+          letterSpacing: 0.0,
+          contrast: 1.25,
+          brightness: 4,
+          invert: false,
+          ramp: 'claude-stars',
+          colorMode: 'cli-gradient',
+        },
+        'dense-halftone': {
+          name: 'Dense Halftone',
+          theme: 'dark',
+          cols: 164,
+          fontSize: 105,
+          lineHeight: 1.10,
+          letterSpacing: 0.0,
+          contrast: 1.32,
+          brightness: -4,
+          invert: false,
+          ramp: 'classic-cli',
+          colorMode: 'cli-gradient',
+        },
+        'editorial-stipple': {
+          name: 'Editorial Stipple',
+          theme: 'dark',
+          cols: 84,
+          fontSize: 95,
+          lineHeight: 1.20,
+          letterSpacing: 0.02,
+          contrast: 1.16,
+          brightness: 6,
+          invert: false,
+          ramp: 'minimal-stars',
+          colorMode: 'mono-terracotta',
+        },
+      };
+
+      // Application State
+      const state = {
+        theme: 'dark', // 'dark' | 'light'
+        presetName: 'Claude Code CLI',
+        activePresetKey: 'claude-cli',
+        activeSampleKey: 'bust',
+        cols: 112,
+        fontSize: 100, // Glyph Scale % inside fixed geometric cell
+        lineHeight: 1.15, // Cell height-to-width ratio
+        letterSpacing: 0.0, // Extra horizontal cell spacing ratio
+        contrast: 1.20,
+        brightness: 0,
+        invert: false,
+        ramp: 'claude-stars',
+        colorMode: 'claude-duotone',
+        // Interactive Canvas Pan & Zoom State
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        isPanning: false,
+        panStartX: 0,
+        panStartY: 0,
+        panOriginX: 0,
+        panOriginY: 0,
+        // Constant Physical Stage Artwork Dimensions (independent of cols!)
+        baseArtLongEdge: 540,
+        shimmerEnabled: false,
+        shimmerPhase: 0,
+        shimmerRafId: null,
+        // Rendered Grid Data Cache
+        gridCells: [], // Array of rows, each row is Array of { ch, color }
+        plainTextCache: '',
+        htmlLinesCache: [],
+        lastCols: 112,
+        lastRows: 97,
+        sourceWidth: 0,
+        sourceHeight: 0,
+        hasImage: false,
+        windowDragCounter: 0,
+        htmlExport: {
+          includeStyles: true,
+          includeBg: true,
+          responsive: true,
+          activeTab: 'code', // 'code' | 'preview'
+          generatedMarkup: '',
+        },
+      };
+
+      // DOM References
+      const els = {
+        html: document.documentElement,
+        headerSpinner: document.getElementById('headerSpinner'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeIcon: document.getElementById('themeIcon'),
+        themeLabel: document.getElementById('themeLabel'),
+        copyTextBtn: document.getElementById('copyTextBtn'),
+        copyTextLabel: document.getElementById('copyTextLabel'),
+        openHtmlModalBtn: document.getElementById('openHtmlModalBtn'),
+        saveMenuContainer: document.getElementById('saveMenuContainer'),
+        saveMenuBtn: document.getElementById('saveMenuBtn'),
+        saveMenuChevron: document.getElementById('saveMenuChevron'),
+        saveDropdownMenu: document.getElementById('saveDropdownMenu'),
+        downloadPngBtn: document.getElementById('downloadPngBtn'),
+        downloadSvgBtn: document.getElementById('downloadSvgBtn'),
+
+        // Upload, Drag & Drop, Source Telemetry
+        globalDropOverlay: document.getElementById('globalDropOverlay'),
+        dropZone: document.getElementById('dropZone'),
+        browseTriggerBtn: document.getElementById('browseTriggerBtn'),
+        fileInput: document.getElementById('fileInput'),
+        sourceDimensions: document.getElementById('sourceDimensions'),
+        sourceThumb: document.getElementById('sourceThumb'),
+        sourceFileName: document.getElementById('sourceFileName'),
+        sourceSubInfo: document.getElementById('sourceSubInfo'),
+
+        // Sliders & Controls
+        colsSlider: document.getElementById('colsSlider'),
+        colsValue: document.getElementById('colsValue'),
+        liveGridBadge: document.getElementById('liveGridBadge'),
+        rampSelect: document.getElementById('rampSelect'),
+        colorModeSelect: document.getElementById('colorModeSelect'),
+        fontSizeSlider: document.getElementById('fontSizeSlider'),
+        fontSizeValue: document.getElementById('fontSizeValue'),
+        lineHeightSlider: document.getElementById('lineHeightSlider'),
+        lineHeightValue: document.getElementById('lineHeightValue'),
+        letterSpacingSlider: document.getElementById('letterSpacingSlider'),
+        letterSpacingValue: document.getElementById('letterSpacingValue'),
+        contrastSlider: document.getElementById('contrastSlider'),
+        contrastValue: document.getElementById('contrastValue'),
+        brightnessSlider: document.getElementById('brightnessSlider'),
+        brightnessValue: document.getElementById('brightnessValue'),
+        invertCheckbox: document.getElementById('invertCheckbox'),
+        invertKnob: document.getElementById('invertKnob'),
+        resetParamsBtn: document.getElementById('resetParamsBtn'),
+
+        // Stage & Preview
+        previewViewport: document.getElementById('previewViewport'),
+        panZoomLayer: document.getElementById('panZoomLayer'),
+        artFrame: document.getElementById('artFrame'),
+        glyphCanvas: document.getElementById('glyphCanvas'),
+        gridStats: document.getElementById('gridStats'),
+        activePresetBadge: document.getElementById('activePresetBadge'),
+        aspectTelemetry: document.getElementById('aspectTelemetry'),
+        shimmerToggleBtn: document.getElementById('shimmerToggleBtn'),
+        fitStageBtn: document.getElementById('fitStageBtn'),
+        zoomOutBtn: document.getElementById('zoomOutBtn'),
+        zoomResetBtn: document.getElementById('zoomResetBtn'),
+        zoomInBtn: document.getElementById('zoomInBtn'),
+        zoomLabel: document.getElementById('zoomLabel'),
+        statusMessage: document.getElementById('statusMessage'),
+        toastPill: document.getElementById('toastPill'),
+        toastText: document.getElementById('toastText'),
+
+        // Canvases
+        sourceCanvas: document.getElementById('sourceCanvas'),
+        exportCanvas: document.getElementById('exportCanvas'),
+
+        // HTML Export Modal Elements
+        htmlExportModal: document.getElementById('htmlExportModal'),
+        closeHtmlModalBtn: document.getElementById('closeHtmlModalBtn'),
+        htmlIncludeStylesToggle: document.getElementById('htmlIncludeStylesToggle'),
+        htmlStylesKnob: document.getElementById('htmlStylesKnob'),
+        htmlIncludeBgToggle: document.getElementById('htmlIncludeBgToggle'),
+        htmlBgKnob: document.getElementById('htmlBgKnob'),
+        htmlBgDesc: document.getElementById('htmlBgDesc'),
+        htmlResponsiveToggle: document.getElementById('htmlResponsiveToggle'),
+        htmlScaleKnob: document.getElementById('htmlScaleKnob'),
+        htmlScaleDesc: document.getElementById('htmlScaleDesc'),
+        tabCodeBtn: document.getElementById('tabCodeBtn'),
+        tabPreviewBtn: document.getElementById('tabPreviewBtn'),
+        htmlSpanStats: document.getElementById('htmlSpanStats'),
+        htmlCodePanel: document.getElementById('htmlCodePanel'),
+        htmlSnippetCode: document.getElementById('htmlSnippetCode'),
+        htmlPreviewPanel: document.getElementById('htmlPreviewPanel'),
+        htmlLiveRenderMount: document.getElementById('htmlLiveRenderMount'),
+        downloadHtmlFileBtn: document.getElementById('downloadHtmlFileBtn'),
+        copyHtmlSnippetBtn: document.getElementById('copyHtmlSnippetBtn'),
+        copyHtmlSnippetLabel: document.getElementById('copyHtmlSnippetLabel'),
+      };
+
+      const sourceCtx = els.sourceCanvas.getContext('2d', { willReadFrequently: true });
+      const exportCtx = els.exportCanvas.getContext('2d');
+      const glyphCtx = els.glyphCanvas.getContext('2d');
+      const glyphWidthRatioCache = new Map();
+      let renderPending = false;
+      let toastTimer = null;
+      let spinnerIdx = 0;
+
+      /**
+       * Cycles the Claude Code Unicode asterisk spinner smoothly.
+       */
+      function startClaudeSpinner() {
+        setInterval(() => {
+          spinnerIdx = (spinnerIdx + 1) % CLAUDE_SPINNER_FRAMES.length;
+          if (els.headerSpinner) {
+            els.headerSpinner.textContent = CLAUDE_SPINNER_FRAMES[spinnerIdx];
+          }
+        }, 420);
+      }
+
+      /**
+       * Updates custom range slider visual terracotta progress fill.
+       */
+      function updateSliderFill(sliderEl) {
+        if (!sliderEl) return;
+        const min = parseFloat(sliderEl.min) || 0;
+        const max = parseFloat(sliderEl.max) || 100;
+        const val = parseFloat(sliderEl.value) || 0;
+        const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+        sliderEl.style.setProperty('--slider-pct', `${Math.max(0, Math.min(100, pct))}%`);
+      }
+
+      function refreshAllSliderFills() {
+        [
+          els.colsSlider,
+          els.fontSizeSlider,
+          els.lineHeightSlider,
+          els.letterSpacingSlider,
+          els.contrastSlider,
+          els.brightnessSlider,
+        ].forEach(updateSliderFill);
+      }
+
+      /**
+       * Displays a floating confirmation pill at the bottom of the stage.
+       */
+      function showToast(message) {
+        if (!els.toastPill || !els.toastText) return;
+        els.toastText.textContent = message;
+        els.toastPill.classList.remove('hidden', 'toast-visible');
+        els.toastPill.classList.add('flex');
+        void els.toastPill.offsetWidth;
+        els.toastPill.classList.add('toast-visible');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastPill.classList.add('hidden');
+          els.toastPill.classList.remove('flex', 'toast-visible');
+        }, 2500);
+      }
+
+      /**
+       * Updates the terminal status bar at the bottom of the stage.
+       */
+      function setStatus(text, isAccent = true) {
+        if (!els.statusMessage) return;
+        const glyph = CLAUDE_SPINNER_FRAMES[spinnerIdx] || '✻';
+        els.statusMessage.innerHTML = `<span class="${isAccent ? 'text-[#D97757]' : ''}">${glyph}</span> ${escapeHtml(text)}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /**
+       * Triggers the Claude terracotta scanline & character-wave reveal animation.
+       */
+      function triggerRevealAnimation() {
+        if (!els.artFrame) return;
+        els.artFrame.classList.remove('reveal-active');
+        void els.artFrame.offsetWidth;
+        els.artFrame.classList.add('reveal-active');
+      }
+
+      /**
+       * Switches between CLI Dark (#191919) and Editorial Light (#F4F3EE).
+       */
+      function applyTheme(theme) {
+        state.theme = theme === 'light' ? 'light' : 'dark';
+        if (state.theme === 'light') {
+          els.html.classList.remove('dark');
+          els.html.classList.add('editorial-light');
+          els.themeIcon.textContent = '☀';
+          els.themeLabel.textContent = 'Editorial Light';
+          els.artFrame.style.backgroundColor = '#FAF9F6';
+        } else {
+          els.html.classList.add('dark');
+          els.html.classList.remove('editorial-light');
+          els.themeIcon.textContent = '✻';
+          els.themeLabel.textContent = 'CLI Dark';
+          els.artFrame.style.backgroundColor = '#191919';
+        }
+        scheduleRender();
+      }
+
+      /**
+       * Highlights active preset and sample scene cards.
+       */
+      function syncActiveCards() {
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-preset') === state.activePresetKey;
+          btn.classList.toggle('card-selected', isMatch);
+        });
+        document.querySelectorAll('.sample-btn').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-sample') === state.activeSampleKey;
+          btn.classList.toggle('card-selected', isMatch);
+        });
+      }
+
+      /**
+       * Syncs all UI sliders, selects, and toggles with the current state.
+       */
+      function syncControlsFromState() {
+        els.colsSlider.value = String(state.cols);
+        els.colsValue.textContent = `${state.cols} cols`;
+
+        els.rampSelect.value = state.ramp;
+        els.colorModeSelect.value = state.colorMode;
+
+        els.fontSizeSlider.value = String(state.fontSize);
+        els.fontSizeValue.textContent = `${state.fontSize}%`;
+
+        els.lineHeightSlider.value = String(state.lineHeight);
+        els.lineHeightValue.textContent = Number(state.lineHeight).toFixed(2);
+
+        els.letterSpacingSlider.value = String(state.letterSpacing);
+        els.letterSpacingValue.textContent = `${Number(state.letterSpacing).toFixed(2)}em`;
+
+        els.contrastSlider.value = String(state.contrast);
+        els.contrastValue.textContent = Number(state.contrast).toFixed(2);
+
+        els.brightnessSlider.value = String(state.brightness);
+        els.brightnessValue.textContent = String(state.brightness);
+
+        els.invertCheckbox.checked = Boolean(state.invert);
+        els.invertKnob.style.transform = state.invert ? 'translateX(16px)' : 'translateX(0px)';
+
+        els.activePresetBadge.textContent = state.presetName;
+        refreshAllSliderFills();
+        syncActiveCards();
+      }
+
+      /**
+       * Measures the width-to-fontSize ratio of any single Unicode character in JetBrains Mono
+       * so wide dingbats (like ✢ ✳ ✶ ✻ ✽) never overflow or distort their uniform grid cell.
+       */
+      function getGlyphWidthRatio(ctx, ch) {
+        if (glyphWidthRatioCache.has(ch)) {
+          return glyphWidthRatioCache.get(ch);
+        }
+        ctx.save();
+        ctx.font = '500 100px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace';
+        const w = ctx.measureText(ch).width;
+        ctx.restore();
+        const ratio = w > 0 ? w / 100 : 0.6;
+        glyphWidthRatioCache.set(ch, ratio);
+        return ratio;
+      }
+
+      /**
+       * Computes constant physical artwork dimensions (in CSS pixels) locked strictly
+       * to the source image's exact aspect ratio—independent of `cols` resolution!
+       */
+      function computeConstantArtworkBox() {
+        const imgAspect = state.sourceHeight / Math.max(1, state.sourceWidth);
+        const vpRect = els.previewViewport ? els.previewViewport.getBoundingClientRect() : null;
+        const maxStageW = vpRect && vpRect.width > 120 ? Math.min(680, vpRect.width - 96) : 540;
+        const maxStageH = vpRect && vpRect.height > 120 ? Math.min(680, vpRect.height - 96) : 540;
+
+        let artW;
+        let artH;
+        if (imgAspect >= 1) {
+          artH = maxStageH;
+          artW = artH / imgAspect;
+          if (artW > maxStageW) {
+            artW = maxStageW;
+            artH = artW * imgAspect;
+          }
+        } else {
+          artW = maxStageW;
+          artH = artW * imgAspect;
+          if (artH > maxStageH) {
+            artH = maxStageH;
+            artW = artH / imgAspect;
+          }
+        }
+        return {
+          artW: Math.max(160, Math.round(artW)),
+          artH: Math.max(160, Math.round(artH)),
+          imgAspect,
+        };
+      }
+
+      /**
+       * Core Halftone Engine:
+       * 1. Locks the artwork's physical box (artW × artH) to the source image's true aspect ratio
+       *    so changing `03 / Glyph Resolution` NEVER zooms or shrinks the artwork!
+       * 2. Places every single glyph (including wide Unicode sparkles ✢ ✳ ✶ ✻ ✽) inside an exact
+       *    uniform cell grid on `<canvas>` so square images stay 100% square with zero jagged edges.
+       */
+      function renderGlyphs() {
+        if (!state.hasImage || state.sourceWidth <= 0 || state.sourceHeight <= 0) return;
+
+        const cols = Math.max(16, Math.min(240, Math.round(Number(state.cols) || 112)));
+        const { artW, artH, imgAspect } = computeConstantArtworkBox();
+
+        // Cell geometry locked to true image aspect ratio
+        const cellRatioHOverW = Math.max(0.65, Number(state.lineHeight) || 1.15) / (1 + (Number(state.letterSpacing) || 0));
+        const rows = Math.max(8, Math.round((cols * imgAspect) / cellRatioHOverW));
+
+        const cellW = artW / cols;
+        const cellH = artH / rows;
+
+        // Downsample source image onto exact (cols × rows) sampling grid
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = cols;
+        sampleCanvas.height = rows;
+        const sCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+        sCtx.imageSmoothingEnabled = true;
+        sCtx.imageSmoothingQuality = 'high';
+        sCtx.drawImage(els.sourceCanvas, 0, 0, cols, rows);
+
+        const imgData = sCtx.getImageData(0, 0, cols, rows).data;
+        const rampStr = GLYPH_RAMPS[state.ramp] || GLYPH_RAMPS['claude-stars'];
+        const rampChars = Array.from(rampStr);
+        const rampMax = rampChars.length - 1;
+
+        const contrastFactor = Number(state.contrast) || 1.0;
+        const brightnessOffset = (Number(state.brightness) || 0) / 255;
+        const invert = Boolean(state.invert);
+
+        const plainLines = [];
+        const htmlLines = [];
+        const gridCells = new Array(rows);
+
+        for (let y = 0; y < rows; y++) {
+          let plainRow = '';
+          let htmlRow = '';
+          let runColor = null;
+          let runText = '';
+          const rowArr = new Array(cols);
+
+          const flushRun = () => {
+            if (!runText) return;
+            // Wrap wide Unicode symbols in fixed 1ch inline-block spans so HTML export never staggers
+            const formattedRun = Array.from(runText)
+              .map((c) => {
+                if (c === ' ') return ' ';
+                if (c.codePointAt(0) > 127) {
+                  return `<span style="display:inline-block;width:1ch;text-align:center">${escapeHtml(c)}</span>`;
+                }
+                return escapeHtml(c);
+              })
+              .join('');
+
+            if (runColor) {
+              htmlRow += `<span style="color:${runColor}">${formattedRun}</span>`;
+            } else {
+              htmlRow += formattedRun;
+            }
+            runText = '';
+          };
+
+          for (let x = 0; x < cols; x++) {
+            const idx = (y * cols + x) * 4;
+            const r = imgData[idx];
+            const g = imgData[idx + 1];
+            const b = imgData[idx + 2];
+            const a = imgData[idx + 3] / 255;
+
+            // Perceived sRGB luminance weighted by alpha
+            let luma = ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255) * a;
+
+            // Apply brightness & contrast
+            luma = (luma - 0.5) * contrastFactor + 0.5 + brightnessOffset;
+            luma = Math.max(0, Math.min(1, luma));
+
+            if (invert) {
+              luma = 1 - luma;
+            }
+
+            const glyphIndex = Math.round(luma * rampMax);
+            const ch = rampChars[glyphIndex] || ' ';
+            plainRow += ch;
+
+            const cellColor = ch === ' ' ? null : computeGlyphColor(luma, r, g, b);
+            rowArr[x] = { ch, color: cellColor, luma };
+
+            if (cellColor !== runColor) {
+              flushRun();
+              runColor = cellColor;
+            }
+            runText += ch;
+          }
+
+          flushRun();
+          gridCells[y] = rowArr;
+          plainLines.push(plainRow);
+          htmlLines.push(htmlRow);
+        }
+
+        state.gridCells = gridCells;
+        state.plainTextCache = plainLines.join('\n');
+        state.htmlLinesCache = htmlLines;
+        state.lastCols = cols;
+        state.lastRows = rows;
+
+        // Paint crisp Retina Canvas preview with uniform cell grid
+        paintGlyphCanvas(artW, artH, cols, rows, cellW, cellH);
+
+        const gridLabel = `${cols} × ${rows} glyphs`;
+        els.gridStats.textContent = gridLabel;
+        if (els.liveGridBadge) els.liveGridBadge.textContent = gridLabel;
+        if (els.aspectTelemetry) {
+          const ratioStr =
+            Math.abs(imgAspect - 1) < 0.01
+              ? '1:1 Exact Aspect Locked'
+              : `${state.sourceWidth}:${state.sourceHeight} Aspect Locked`;
+          els.aspectTelemetry.textContent = ratioStr;
+        }
+
+        // Keep HTML Export Modal synced if currently open
+        if (els.htmlExportModal && !els.htmlExportModal.classList.contains('hidden')) {
+          refreshHtmlExportModal();
+        }
+      }
+
+      /**
+       * Renders `state.gridCells` onto `#glyphCanvas` at high-DPI (devicePixelRatio + zoom oversampling)
+       * so every character is centered inside its exact uniform grid cell without horizontal stretching.
+       */
+      function paintGlyphCanvas(artW, artH, cols, rows, cellW, cellH) {
+        const canvas = els.glyphCanvas;
+        if (!canvas || !glyphCtx) return;
+
+        // Oversample backing store based on DPR and current zoom so zooming in stays razor-sharp
+        const dpr = Math.min(3, (window.devicePixelRatio || 1) * Math.max(1, Math.min(2.2, state.zoom)));
+        canvas.style.width = `${artW}px`;
+        canvas.style.height = `${artH}px`;
+        canvas.width = Math.max(1, Math.round(artW * dpr));
+        canvas.height = Math.max(1, Math.round(artH * dpr));
+
+        glyphCtx.save();
+        glyphCtx.scale(dpr, dpr);
+
+        const isLight = state.theme === 'light';
+        glyphCtx.fillStyle = isLight ? '#FAF9F6' : '#191919';
+        glyphCtx.fillRect(0, 0, artW, artH);
+
+        const scaleMult = (Number(state.fontSize) || 100) / 100;
+        const baseFontPx = Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult;
+        const safeFontPx = Math.max(2.5, baseFontPx);
+
+        glyphCtx.font = `500 ${safeFontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
+        glyphCtx.textAlign = 'center';
+        glyphCtx.textBaseline = 'middle';
+
+        const maxAllowedGlyphW = cellW * 0.94 * scaleMult;
+        const shimmerOn = state.shimmerEnabled;
+        const phase = state.shimmerPhase;
+
+        for (let y = 0; y < rows; y++) {
+          const row = state.gridCells[y];
+          if (!row) continue;
+          const centerY = (y + 0.5) * cellH;
+
+          for (let x = 0; x < cols; x++) {
+            const cell = row[x];
+            if (!cell || cell.ch === ' ' || !cell.color) continue;
+
+            const centerX = (x + 0.5) * cellW;
+            const naturalW = getGlyphWidthRatio(glyphCtx, cell.ch) * safeFontPx;
+
+            if (shimmerOn && cell.luma > 0.45) {
+              const wave = 0.72 + 0.28 * Math.sin(phase + x * 0.22 + y * 0.17);
+              glyphCtx.globalAlpha = wave;
+            } else {
+              glyphCtx.globalAlpha = 1;
+            }
+
+            glyphCtx.fillStyle = cell.color;
+
+            // Clamp wide Unicode dingbats (like ✢ ✳ ✶ ✻ ✽) horizontally so every row stays aligned
+            if (naturalW > maxAllowedGlyphW && naturalW > 0) {
+              const squeezeX = maxAllowedGlyphW / naturalW;
+              glyphCtx.save();
+              glyphCtx.translate(centerX, centerY);
+              glyphCtx.scale(squeezeX, 1);
+              glyphCtx.fillText(cell.ch, 0, 0);
+              glyphCtx.restore();
+            } else {
+              glyphCtx.fillText(cell.ch, centerX, centerY);
+            }
+          }
+        }
+
+        glyphCtx.restore();
+      }
+
+      /**
+       * Schedules a frame-coalesced render pass for butter-smooth slider scrubbing.
+       */
+      function scheduleRender() {
+        if (renderPending) return;
+        renderPending = true;
+        requestAnimationFrame(() => {
+          renderPending = false;
+          renderGlyphs();
+        });
+      }
+
+      /**
+       * Interactive Pan & Wheel-Zoom Viewport Engine (Figma / Graphics Canvas behavior)
+       */
+      function applyPanZoomTransform() {
+        if (!els.panZoomLayer) return;
+        els.panZoomLayer.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0px) scale(${state.zoom})`;
+        if (els.zoomLabel) {
+          els.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+        }
+      }
+
+      function setZoomAtPoint(nextZoom, clientX, clientY) {
+        const clampedZoom = Math.max(0.25, Math.min(6.0, Number(nextZoom) || 1));
+        if (!els.previewViewport) {
+          state.zoom = clampedZoom;
+          applyPanZoomTransform();
+          return;
+        }
+
+        const vpRect = els.previewViewport.getBoundingClientRect();
+        const vpCenterX = vpRect.left + vpRect.width / 2;
+        const vpCenterY = vpRect.top + vpRect.height / 2;
+
+        // Point relative to viewport center
+        const pointerOffsetX = (typeof clientX === 'number' ? clientX : vpCenterX) - vpCenterX;
+        const pointerOffsetY = (typeof clientY === 'number' ? clientY : vpCenterY) - vpCenterY;
+
+        const scaleRatio = clampedZoom / state.zoom;
+        state.panX = pointerOffsetX - (pointerOffsetX - state.panX) * scaleRatio;
+        state.panY = pointerOffsetY - (pointerOffsetY - state.panY) * scaleRatio;
+        state.zoom = clampedZoom;
+
+        applyPanZoomTransform();
+        scheduleRender();
+      }
+
+      function fitArtworkToStage() {
+        state.zoom = 1;
+        state.panX = 0;
+        state.panY = 0;
+        applyPanZoomTransform();
+        scheduleRender();
+      }
+
+      /**
+       * Applies one of the 4 curated Claude Style Presets.
+       */
+      function applyPreset(presetKey) {
+        const p = PRESETS[presetKey];
+        if (!p) return;
+
+        state.activePresetKey = presetKey;
+        state.presetName = p.name;
+        state.cols = p.cols;
+        state.fontSize = p.fontSize;
+        state.lineHeight = p.lineHeight;
+        state.letterSpacing = p.letterSpacing;
+        state.contrast = p.contrast;
+        state.brightness = p.brightness;
+        state.invert = p.invert;
+        state.ramp = p.ramp;
+        state.colorMode = p.colorMode;
+
+        applyTheme(p.theme);
+        syncControlsFromState();
+        renderGlyphs();
+        triggerRevealAnimation();
+        setStatus(`Applied preset: ${p.name}`);
+      }
+
+      /**
+       * Generates high-contrast procedural scenes so the studio is immediately interactive.
+       */
+      function loadProceduralSample(sampleKey) {
+        const size = 560;
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = size;
+        tempCanvas.height = size;
+        const ctx = tempCanvas.getContext('2d');
+
+        ctx.fillStyle = '#080808';
+        ctx.fillRect(0, 0, size, size);
+
+        if (sampleKey === 'bust') {
+          // Sculpted Editorial Bust Silhouette with Rim Lighting
+          const bgGlow = ctx.createRadialGradient(size * 0.5, size * 0.44, 24, size * 0.5, size * 0.46, size * 0.48);
+          bgGlow.addColorStop(0, 'rgba(232, 155, 124, 0.34)');
+          bgGlow.addColorStop(0.55, 'rgba(217, 119, 87, 0.14)');
+          bgGlow.addColorStop(1, 'rgba(8, 8, 8, 0)');
+          ctx.fillStyle = bgGlow;
+          ctx.fillRect(0, 0, size, size);
+
+          // Subtle architectural orbit halo
+          ctx.strokeStyle = 'rgba(244, 243, 238, 0.25)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(size * 0.5, size * 0.42, size * 0.34, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Shoulders & Draped Torso
+          const torsoGrad = ctx.createLinearGradient(size * 0.22, size * 0.55, size * 0.78, size * 0.96);
+          torsoGrad.addColorStop(0, '#F4F3EE');
+          torsoGrad.addColorStop(0.42, '#D97757');
+          torsoGrad.addColorStop(1, '#3D2219');
+          ctx.fillStyle = torsoGrad;
+          ctx.beginPath();
+          ctx.moveTo(size * 0.16, size * 0.96);
+          ctx.quadraticCurveTo(size * 0.19, size * 0.68, size * 0.39, size * 0.63);
+          ctx.lineTo(size * 0.61, size * 0.63);
+          ctx.quadraticCurveTo(size * 0.81, size * 0.68, size * 0.84, size * 0.96);
+          ctx.closePath();
+          ctx.fill();
+
+          // Neck column
+          const neckGrad = ctx.createLinearGradient(size * 0.42, size * 0.48, size * 0.58, size * 0.66);
+          neckGrad.addColorStop(0, '#E89B7C');
+          neckGrad.addColorStop(1, '#7A4230');
+          ctx.fillStyle = neckGrad;
+          ctx.fillRect(size * 0.435, size * 0.48, size * 0.13, size * 0.17);
+
+          // Sculpted Head with directional key-light
+          const headGrad = ctx.createRadialGradient(size * 0.42, size * 0.34, 14, size * 0.5, size * 0.38, size * 0.19);
+          headGrad.addColorStop(0, '#FAF9F6');
+          headGrad.addColorStop(0.48, '#E89B7C');
+          headGrad.addColorStop(0.82, '#B85638');
+          headGrad.addColorStop(1, '#452319');
+          ctx.fillStyle = headGrad;
+          ctx.beginPath();
+          ctx.ellipse(size * 0.5, size * 0.37, size * 0.135, size * 0.175, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sampleKey === 'starburst') {
+          // Claude Signature 12-Ray Sparkle & Orbital Rings
+          ctx.save();
+          ctx.translate(size * 0.5, size * 0.5);
+
+          const coreGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, size * 0.44);
+          coreGlow.addColorStop(0, '#FAF9F6');
+          coreGlow.addColorStop(0.28, '#E89B7C');
+          coreGlow.addColorStop(0.62, 'rgba(217, 119, 87, 0.28)');
+          coreGlow.addColorStop(1, 'rgba(8, 8, 8, 0)');
+          ctx.fillStyle = coreGlow;
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.44, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Concentric orbital rings
+          [0.24, 0.34, 0.42].forEach((rRatio, i) => {
+            ctx.strokeStyle = i === 1 ? 'rgba(244, 243, 238, 0.55)' : 'rgba(217, 119, 87, 0.38)';
+            ctx.lineWidth = i === 1 ? 3 : 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, size * rRatio, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          // 12-spoke Claude Asterisk Rays
+          const spokes = 12;
+          for (let i = 0; i < spokes; i++) {
+            ctx.save();
+            ctx.rotate((i * Math.PI * 2) / spokes);
+            const isMajor = i % 2 === 0;
+            const len = isMajor ? size * 0.37 : size * 0.25;
+            const w = isMajor ? 16 : 9;
+
+            const rayGrad = ctx.createLinearGradient(0, 0, 0, -len);
+            rayGrad.addColorStop(0, '#FAF9F6');
+            rayGrad.addColorStop(0.55, '#D97757');
+            rayGrad.addColorStop(1, 'rgba(217, 119, 87, 0)');
+            ctx.fillStyle = rayGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.5, 0);
+            ctx.lineTo(0, -len);
+            ctx.lineTo(w * 0.5, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = '#FAF9F6';
+          ctx.beginPath();
+          ctx.arc(0, 0, 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          // Topographic / Layered Terracotta Ridges
+          const skyGlow = ctx.createRadialGradient(size * 0.68, size * 0.26, 12, size * 0.68, size * 0.26, size * 0.35);
+          skyGlow.addColorStop(0, '#FAF9F6');
+          skyGlow.addColorStop(0.35, '#E89B7C');
+          skyGlow.addColorStop(0.75, 'rgba(217, 119, 87, 0.15)');
+          skyGlow.addColorStop(1, 'rgba(8, 8, 8, 0)');
+          ctx.fillStyle = skyGlow;
+          ctx.fillRect(0, 0, size, size);
+
+          // Sun disc
+          ctx.fillStyle = '#FAF9F6';
+          ctx.beginPath();
+          ctx.arc(size * 0.68, size * 0.26, size * 0.085, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Layered dune / mountain ridges
+          const layers = [
+            { yBase: 0.44, amp: 52, freq: 0.011, phase: 0.4, c1: '#E89B7C', c2: '#5E3224' },
+            { yBase: 0.58, amp: 64, freq: 0.009, phase: 2.1, c1: '#F4F3EE', c2: '#8F4932' },
+            { yBase: 0.72, amp: 48, freq: 0.014, phase: 4.0, c1: '#D97757', c2: '#2B1711' },
+            { yBase: 0.85, amp: 34, freq: 0.017, phase: 1.2, c1: '#E89B7C', c2: '#140D0B' },
+          ];
+
+          layers.forEach((layer) => {
+            const grad = ctx.createLinearGradient(0, size * (layer.yBase - 0.12), 0, size);
+            grad.addColorStop(0, layer.c1);
+            grad.addColorStop(0.55, layer.c2);
+            grad.addColorStop(1, '#090909');
+            ctx.fillStyle = grad;
+
+            ctx.beginPath();
+            ctx.moveTo(0, size);
+            for (let x = 0; x <= size; x += 4) {
+              const y =
+                size * layer.yBase +
+                Math.sin(x * layer.freq + layer.phase) * layer.amp +
+                Math.cos(x * layer.freq * 2.1 - layer.phase) * (layer.amp * 0.32);
+              ctx.lineTo(x, y);
+            }
+            ctx.lineTo(size, size);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
+
+        state.activeSampleKey = sampleKey;
+        const labelMap = {
+          bust: 'scene-01-bust.procedural',
+          starburst: 'scene-02-orbit.procedural',
+          horizon: 'scene-03-ridge.procedural',
+        };
+        commitDrawableToSource(tempCanvas, size, size, labelMap[sampleKey] || 'sample.procedural', 'Procedural Sample');
+      }
+
+      /**
+       * Commits any loaded HTMLImageElement, ImageBitmap, or HTMLCanvasElement into `els.sourceCanvas`
+       * and immediately renders the glyph artwork.
+       */
+      function commitDrawableToSource(drawable, width, height, fileName, subInfo) {
+        const w = Math.max(1, Math.round(width));
+        const h = Math.max(1, Math.round(height));
+
+        els.sourceCanvas.width = w;
+        els.sourceCanvas.height = h;
+        sourceCtx.clearRect(0, 0, w, h);
+        sourceCtx.drawImage(drawable, 0, 0, w, h);
+
+        state.sourceWidth = w;
+        state.sourceHeight = h;
+        state.hasImage = true;
+
+        // Update UI Source Badge & Thumbnail
+        els.sourceDimensions.textContent = `${w} × ${h} px`;
+        if (els.sourceFileName) els.sourceFileName.textContent = fileName || 'uploaded-image';
+        if (els.sourceSubInfo) els.sourceSubInfo.textContent = subInfo || `${w} × ${h} px · Ready`;
+
+        try {
+          if (els.sourceThumb) {
+            els.sourceThumb.src = els.sourceCanvas.toDataURL('image/png');
+          }
+        } catch (err) {
+          // Ignore tainted canvas thumbnail issues if any
+        }
+
+        syncActiveCards();
+        renderGlyphs();
+        triggerRevealAnimation();
+      }
+
+      /**
+       * Bulletproof Image File / Blob Loader:
+       * Tries FileReader -> Image, with fallback to ObjectURL -> Image and createImageBitmap.
+       */
+      async function loadImageBlob(fileOrBlob, explicitName) {
+        if (!fileOrBlob) return;
+
+        const fileName = explicitName || fileOrBlob.name || 'pasted-image.png';
+        const mimeType = fileOrBlob.type || '';
+
+        // Validate that it's likely an image (or has an image file extension)
+        const hasImageExt = /\.(png|jpe?g|webp|gif|bmp|svg|avif|ico|tiff?)$/i.test(fileName);
+        if (mimeType && !mimeType.startsWith('image/') && !hasImageExt) {
+          showToast('Unsupported file type — please use an image');
+          setStatus(`Unsupported file "${fileName}". Please upload PNG, JPG, WEBP, GIF, or SVG.`, false);
+          return;
+        }
+
+        setStatus(`Decoding "${fileName}"...`);
+
+        // Helper to load an HTMLImageElement from a URL (DataURL or ObjectURL)
+        const decodeViaImageElement = (srcUrl) =>
+          new Promise((resolve, reject) => {
+            const img = new Image();
+            img.decoding = 'async';
+            img.onload = () => {
+              const nw = img.naturalWidth || img.width;
+              const nh = img.naturalHeight || img.height;
+              if (nw > 0 && nh > 0) {
+                resolve({ drawable: img, width: nw, height: nh });
+              } else {
+                reject(new Error('Zero image dimensions'));
+              }
+            };
+            img.onerror = () => reject(new Error('Image element decode failed'));
+            img.src = srcUrl;
+          });
+
+        // Strategy 1: FileReader -> Data URL
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('FileReader error'));
+            reader.readAsDataURL(fileOrBlob);
+          });
+
+          const result = await decodeViaImageElement(dataUrl);
+          state.activeSampleKey = '';
+          const sizeLabel = fileOrBlob.size ? `${(fileOrBlob.size / 1024).toFixed(1)} KB` : 'Clipboard Blob';
+          commitDrawableToSource(result.drawable, result.width, result.height, fileName, `${result.width}×${result.height} · ${sizeLabel}`);
+          showToast(`Loaded ${fileName}`);
+          setStatus(`Rendered "${fileName}" (${result.width} × ${result.height} px).`);
+          return;
+        } catch (err1) {
+          // Fall through to Strategy 2
+        }
+
+        // Strategy 2: Blob ObjectURL -> Image
+        let objUrl = null;
+        try {
+          objUrl = URL.createObjectURL(fileOrBlob);
+          const result = await decodeViaImageElement(objUrl);
+          state.activeSampleKey = '';
+          commitDrawableToSource(result.drawable, result.width, result.height, fileName, `${result.width}×${result.height} · ObjectURL`);
+          showToast(`Loaded ${fileName}`);
+          setStatus(`Rendered "${fileName}" (${result.width} × ${result.height} px).`);
+          return;
+        } catch (err2) {
+          // Fall through to Strategy 3
+        } finally {
+          if (objUrl) {
+            setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+          }
+        }
+
+        // Strategy 3: createImageBitmap (handles raw clipboard blobs & modern codecs like AVIF/WEBP)
+        try {
+          if (typeof createImageBitmap === 'function') {
+            const bitmap = await createImageBitmap(fileOrBlob);
+            state.activeSampleKey = '';
+            commitDrawableToSource(bitmap, bitmap.width, bitmap.height, fileName, `${bitmap.width}×${bitmap.height} · Bitmap`);
+            if (typeof bitmap.close === 'function') bitmap.close();
+            showToast(`Loaded ${fileName}`);
+            setStatus(`Rendered "${fileName}" (${bitmap.width} × ${bitmap.height} px).`);
+            return;
+          }
+        } catch (err3) {
+          // All strategies failed
+        }
+
+        showToast('Could not decode image file');
+        setStatus(`Failed to decode "${fileName}". Try another PNG, JPG, or WEBP image.`, false);
+      }
+
+      /**
+       * Extracts the first valid image File/Blob from a DataTransfer or ClipboardData object.
+       */
+      function extractImageFromTransfer(transferObj) {
+        if (!transferObj) return null;
+
+        // 1. Check `files` list first
+        if (transferObj.files && transferObj.files.length > 0) {
+          for (let i = 0; i < transferObj.files.length; i++) {
+            const f = transferObj.files[i];
+            if (f && (f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(f.name))) {
+              return f;
+            }
+          }
+          // Fallback to first file if browser didn't populate MIME type
+          return transferObj.files[0];
+        }
+
+        // 2. Check `items` (crucial for screenshots pasted directly from OS clipboard!)
+        if (transferObj.items && transferObj.items.length > 0) {
+          for (let i = 0; i < transferObj.items.length; i++) {
+            const item = transferObj.items[i];
+            if (item.kind === 'file' && item.type.startsWith('image/')) {
+              const blob = item.getAsFile();
+              if (blob) return blob;
+            }
+          }
+        }
+
+        return null;
+      }
+
+      /**
+       * Measures the true rendered glyph width-to-height ratio in JetBrains Mono
+       * so every output grid preserves the exact visual aspect ratio of the source image.
+       */
+      function measureCharacterAspectRatio() {
+        const probe = document.createElement('span');
+        probe.textContent = 'MMMMMMMMMM';
+        probe.style.position = 'fixed';
+        probe.style.visibility = 'hidden';
+        probe.style.pointerEvents = 'none';
+        probe.style.whiteSpace = 'pre';
+        probe.style.fontFamily = "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace";
+        probe.style.fontSize = '20px';
+        probe.style.lineHeight = '1';
+        probe.style.letterSpacing = `${state.letterSpacing}em`;
+        document.body.appendChild(probe);
+
+        const rect = probe.getBoundingClientRect();
+        document.body.removeChild(probe);
+
+        if (rect.width > 0 && rect.height > 0) {
+          const singleCharW = rect.width / 10;
+          return singleCharW / rect.height;
+        }
+        return 0.6;
+      }
+
+      /**
+       * Maps luminance (0..1) and RGB pixel values to a Claude / Anthropic hex color.
+       */
+      function computeGlyphColor(luma, r, g, b) {
+        const isLight = state.theme === 'light';
+
+        if (state.colorMode === 'mono-terracotta') {
+          if (isLight) {
+            return luma > 0.65 ? '#B84E2C' : '#D97757';
+          }
+          return luma > 0.72 ? '#E89B7C' : '#D97757';
+        }
+
+        if (state.colorMode === 'claude-duotone') {
+          if (isLight) {
+            if (luma < 0.36) return '#8F4932';
+            if (luma < 0.74) return '#D97757';
+            return '#1A1918';
+          } else {
+            if (luma < 0.32) return '#9A523B';
+            if (luma < 0.72) return '#D97757';
+            return '#F4F3EE';
+          }
+        }
+
+        if (state.colorMode === 'cli-gradient') {
+          const stopsDark = [
+            [92, 48, 34],    // Deep Umber
+            [217, 119, 87],  // Terracotta
+            [232, 155, 124], // Warm Peach
+            [244, 243, 238], // Warm Cream
+          ];
+          const stopsLight = [
+            [217, 119, 87],  // Terracotta
+            [184, 78, 44],   // Burnt Coral
+            [115, 54, 35],   // Espresso Terracotta
+            [26, 25, 24],    // Ink Charcoal
+          ];
+          const stops = isLight ? stopsLight : stopsDark;
+          const scaled = Math.max(0, Math.min(stops.length - 1.0001, luma * (stops.length - 1)));
+          const idx = Math.floor(scaled);
+          const frac = scaled - idx;
+          const c0 = stops[idx];
+          const c1 = stops[idx + 1];
+          const rr = Math.round(c0[0] + (c1[0] - c0[0]) * frac);
+          const gg = Math.round(c0[1] + (c1[1] - c0[1]) * frac);
+          const bb = Math.round(c0[2] + (c1[2] - c0[2]) * frac);
+          return rgbToHex(rr, gg, bb);
+        }
+
+        // 'warm-clamped': Blend original image hue with warm Anthropic terracotta/cream
+        const warmR = isLight ? 196 : 232;
+        const warmG = isLight ? 93 : 155;
+        const warmB = isLight ? 59 : 124;
+        const mix = 0.45;
+        const rr = Math.round(r * (1 - mix) + warmR * mix);
+        const gg = Math.round(g * (1 - mix) + warmG * mix);
+        const bb = Math.round(b * (1 - mix) + warmB * mix);
+        return rgbToHex(rr, gg, bb);
+      }
+
+      function rgbToHex(r, g, b) {
+        const toHex = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+      }
+
+      /**
+       * Copies plain ASCII / Unicode text to clipboard with fallback execCommand.
+       */
+      async function copyPlainText() {
+        if (!state.plainTextCache) return;
+
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(state.plainTextCache);
+            copied = true;
+          } catch (e) {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          const textarea = document.createElement('textarea');
+          textarea.value = state.plainTextCache;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (e) {
+            copied = false;
+          }
+          document.body.removeChild(textarea);
+        }
+
+        if (copied) {
+          els.copyTextLabel.textContent = 'Copied!';
+          showToast('ASCII / Unicode text copied to clipboard');
+          setStatus('Plain Unicode/ASCII artwork copied to clipboard.');
+          setTimeout(() => {
+            els.copyTextLabel.textContent = 'Copy ASCII';
+          }, 1800);
+        } else {
+          setStatus('Unable to copy text automatically.', false);
+        }
+      }
+
+      /**
+       * Builds a clean, self-contained HTML snippet containing run-length grouped
+       * colored `<span style="color:#...">` elements and optional wrapper styles.
+       */
+      function buildHtmlExportSnippet() {
+        const { includeStyles, includeBg, responsive } = state.htmlExport;
+        const isLightTheme = state.theme === 'light';
+        const bgHex = isLightTheme ? '#FAF9F6' : '#191919';
+        const borderHex = isLightTheme ? '#E2DFD7' : '#33332F';
+        const defaultFgHex = isLightTheme ? '#1A1918' : '#F4F3EE';
+
+        const cols = Math.max(1, state.lastCols || Number(state.cols) || 112);
+        const lineHeight = state.lineHeight;
+        const letterSpacing = state.letterSpacing;
+        const fixedFontPx = Math.max(6, Math.round((state.fontSize / 100) * 9));
+
+        const cqwFactor = (100 / (cols * 0.62)).toFixed(3);
+        const responsiveFontExpr = `clamp(4px, ${cqwFactor}cqw, ${Math.max(12, fixedFontPx + 4)}px)`;
+
+        const innerGlyphHtml = state.htmlLinesCache.join('\n');
+        const spanMatches = innerGlyphHtml.match(/<span /g);
+        const spanCount = spanMatches ? spanMatches.length : 0;
+
+        const parts = [];
+
+        if (includeStyles) {
+          parts.push(
+            `<link rel="preconnect" href="https://fonts.googleapis.com">`,
+            `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`,
+            `<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">`,
+            `<style>`,
+            `  .claude-glyph-wrap {`,
+            `    --glyph-bg: ${includeBg ? bgHex : 'transparent'};`,
+            `    --glyph-border: ${includeBg ? borderHex : 'transparent'};`,
+            `    --glyph-fg: ${defaultFgHex};`,
+            `    container-type: inline-size;`,
+            `    display: block;`,
+            `    width: 100%;`,
+            `    box-sizing: border-box;`,
+            `    background: var(--glyph-bg);`,
+            includeBg ? `    border: 1px solid var(--glyph-border);` : null,
+            includeBg ? `    border-radius: 16px;` : null,
+            includeBg ? `    padding: clamp(12px, 3cqw, 24px);` : `    padding: 0;`,
+            `    overflow-x: auto;`,
+            `  }`,
+            `  .claude-glyph-art {`,
+            `    margin: 0;`,
+            `    padding: 0;`,
+            `    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;`,
+            `    font-size: ${responsive ? responsiveFontExpr : `${fixedFontPx}px`};`,
+            `    line-height: ${lineHeight};`,
+            `    letter-spacing: ${letterSpacing}em;`,
+            `    color: var(--glyph-fg);`,
+            `    white-space: pre;`,
+            `    font-variant-ligatures: none;`,
+            `    font-feature-settings: "liga" 0, "calt" 0;`,
+            `  }`,
+            `</style>`,
+            `<div class="claude-glyph-wrap">`,
+            `  <pre class="claude-glyph-art">${innerGlyphHtml}</pre>`,
+            `</div>`
+          );
+        } else {
+          const wrapStyles = [
+            'container-type:inline-size',
+            'display:block',
+            'width:100%',
+            'box-sizing:border-box',
+            `background:${includeBg ? bgHex : 'transparent'}`,
+            includeBg ? `border:1px solid ${borderHex}` : '',
+            includeBg ? 'border-radius:16px' : '',
+            includeBg ? 'padding:16px' : 'padding:0',
+            'overflow-x:auto',
+          ]
+            .filter(Boolean)
+            .join(';');
+
+          const preStyles = [
+            'margin:0',
+            'padding:0',
+            "font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace",
+            `font-size:${responsive ? responsiveFontExpr : `${fixedFontPx}px`}`,
+            `line-height:${lineHeight}`,
+            `letter-spacing:${letterSpacing}em`,
+            `color:${defaultFgHex}`,
+            'white-space:pre',
+            'font-variant-ligatures:none',
+          ].join(';');
+
+          parts.push(
+            `<div style="${wrapStyles}">`,
+            `  <pre style="${preStyles}">${innerGlyphHtml}</pre>`,
+            `</div>`
+          );
+        }
+
+        const markup = parts.filter((line) => line !== null).join('\n');
+        const byteSize = new Blob([markup]).size;
+        const kbLabel = byteSize < 1024 ? `${byteSize} B` : `${(byteSize / 1024).toFixed(1)} KB`;
+
+        state.htmlExport.generatedMarkup = markup;
+        return { markup, spanCount, kbLabel };
+      }
+
+      /**
+       * Refreshes the HTML Export Modal's code viewer, live rendered webpage preview, and telemetry.
+       */
+      function refreshHtmlExportModal() {
+        const isLightTheme = state.theme === 'light';
+        const bgHex = isLightTheme ? '#FAF9F6' : '#191919';
+
+        els.htmlIncludeStylesToggle.checked = state.htmlExport.includeStyles;
+        els.htmlStylesKnob.style.transform = state.htmlExport.includeStyles
+          ? 'translateX(14px)'
+          : 'translateX(0px)';
+
+        els.htmlIncludeBgToggle.checked = state.htmlExport.includeBg;
+        els.htmlBgKnob.style.transform = state.htmlExport.includeBg
+          ? 'translateX(14px)'
+          : 'translateX(0px)';
+        els.htmlBgDesc.textContent = state.htmlExport.includeBg
+          ? `Solid ${bgHex} card surface`
+          : 'Transparent overlay';
+
+        els.htmlResponsiveToggle.checked = state.htmlExport.responsive;
+        els.htmlScaleKnob.style.transform = state.htmlExport.responsive
+          ? 'translateX(14px)'
+          : 'translateX(0px)';
+        els.htmlScaleDesc.textContent = state.htmlExport.responsive
+          ? 'Fluid cqw / clamp() fit'
+          : `Fixed ${state.fontSize}px glyph size`;
+
+        const { markup, spanCount, kbLabel } = buildHtmlExportSnippet();
+
+        els.htmlSpanStats.textContent = `${spanCount.toLocaleString()} spans · ${kbLabel}`;
+        els.htmlSnippetCode.textContent = markup;
+
+        els.htmlLiveRenderMount.innerHTML = markup;
+        if (!state.htmlExport.includeBg) {
+          els.htmlPreviewPanel.classList.add('transparent-checker');
+        } else {
+          els.htmlPreviewPanel.classList.remove('transparent-checker');
+        }
+
+        const isCodeTab = state.htmlExport.activeTab === 'code';
+        els.htmlCodePanel.classList.toggle('hidden', !isCodeTab);
+        els.htmlPreviewPanel.classList.toggle('hidden', isCodeTab);
+
+        if (isCodeTab) {
+          els.tabCodeBtn.classList.add('bg-[#D97757]', 'text-white');
+          els.tabCodeBtn.style.color = '';
+          els.tabPreviewBtn.classList.remove('bg-[#D97757]', 'text-white');
+          els.tabPreviewBtn.style.color = 'var(--text-secondary)';
+        } else {
+          els.tabPreviewBtn.classList.add('bg-[#D97757]', 'text-white');
+          els.tabPreviewBtn.style.color = '';
+          els.tabCodeBtn.classList.remove('bg-[#D97757]', 'text-white');
+          els.tabCodeBtn.style.color = 'var(--text-secondary)';
+        }
+      }
+
+      function openHtmlModal() {
+        if (!state.hasImage) return;
+        refreshHtmlExportModal();
+        els.htmlExportModal.classList.remove('hidden');
+        els.htmlExportModal.classList.add('modal-open');
+        setStatus('Opened HTML <span> snippet exporter.');
+      }
+
+      function closeHtmlModal() {
+        els.htmlExportModal.classList.add('hidden');
+        els.htmlExportModal.classList.remove('modal-open');
+      }
+
+      async function copyHtmlSnippet() {
+        const markup = state.htmlExport.generatedMarkup;
+        if (!markup) return;
+
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(markup);
+            copied = true;
+          } catch (e) {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          const textarea = document.createElement('textarea');
+          textarea.value = markup;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (e) {
+            copied = false;
+          }
+          document.body.removeChild(textarea);
+        }
+
+        if (copied) {
+          els.copyHtmlSnippetLabel.textContent = 'Copied HTML!';
+          showToast('Colored HTML <span> snippet copied');
+          setStatus('Colored HTML <span> snippet copied to clipboard.');
+          setTimeout(() => {
+            els.copyHtmlSnippetLabel.textContent = 'Copy HTML Snippet';
+          }, 1800);
+        } else {
+          setStatus('Unable to copy HTML snippet automatically.', false);
+        }
+      }
+
+      function downloadHtmlFile() {
+        const markup = state.htmlExport.generatedMarkup;
+        if (!markup) return;
+
+        const isLightTheme = state.theme === 'light';
+        const pageBg = isLightTheme ? '#F4F3EE' : '#121211';
+        const standaloneDoc = [
+          '<!DOCTYPE html>',
+          '<html lang="en">',
+          '<head>',
+          '  <meta charset="UTF-8" />',
+          '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+          `  <title>Claude Glyph Art (${state.lastCols}×${state.lastRows})</title>`,
+          '  <style>',
+          `    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: ${pageBg}; }`,
+          '    .stage { width: 100%; max-width: 960px; }',
+          '  </style>',
+          '</head>',
+          '<body>',
+          '  <div class="stage">',
+          markup,
+          '  </div>',
+          '</body>',
+          '</html>',
+        ].join('\n');
+
+        const blob = new Blob([standaloneDoc], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `claude-glyph-${state.lastCols}x${state.lastRows}.html`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast(`Downloaded claude-glyph-${state.lastCols}x${state.lastRows}.html`);
+        setStatus(`Exported standalone HTML file (${state.lastCols} × ${state.lastRows}).`);
+      }
+
+      /**
+       * Exports the glyph artwork as a crisp 2x Retina PNG strictly locked to the
+       * source image's true aspect ratio with uniform geometric glyph cells.
+       */
+      function exportPng() {
+        if (!state.hasImage || !state.gridCells || state.gridCells.length === 0) return;
+
+        const rows = state.lastRows;
+        const cols = state.lastCols;
+        if (rows === 0 || cols === 0) return;
+
+        const { artW, artH } = computeConstantArtworkBox();
+        const scale = 3; // High-resolution 3x crisp export
+        const exportArtW = Math.round(artW * scale);
+        const exportArtH = Math.round(artH * scale);
+        const padding = 48 * scale;
+
+        const canvasW = exportArtW + padding * 2;
+        const canvasH = exportArtH + padding * 2;
+
+        els.exportCanvas.width = canvasW;
+        els.exportCanvas.height = canvasH;
+
+        const isLight = state.theme === 'light';
+        exportCtx.fillStyle = isLight ? '#FAF9F6' : '#191919';
+        exportCtx.fillRect(0, 0, canvasW, canvasH);
+
+        const cellW = exportArtW / cols;
+        const cellH = exportArtH / rows;
+        const scaleMult = (Number(state.fontSize) || 100) / 100;
+        const fontPx = Math.max(4, Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult);
+
+        exportCtx.font = `500 ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
+        exportCtx.textAlign = 'center';
+        exportCtx.textBaseline = 'middle';
+
+        const maxAllowedGlyphW = cellW * 0.94 * scaleMult;
+
+        for (let y = 0; y < rows; y++) {
+          const row = state.gridCells[y];
+          if (!row) continue;
+          const centerY = padding + (y + 0.5) * cellH;
+
+          for (let x = 0; x < cols; x++) {
+            const cell = row[x];
+            if (!cell || cell.ch === ' ' || !cell.color) continue;
+
+            const centerX = padding + (x + 0.5) * cellW;
+            const naturalW = getGlyphWidthRatio(exportCtx, cell.ch) * fontPx;
+
+            exportCtx.fillStyle = cell.color;
+            if (naturalW > maxAllowedGlyphW && naturalW > 0) {
+              const squeezeX = maxAllowedGlyphW / naturalW;
+              exportCtx.save();
+              exportCtx.translate(centerX, centerY);
+              exportCtx.scale(squeezeX, 1);
+              exportCtx.fillText(cell.ch, 0, 0);
+              exportCtx.restore();
+            } else {
+              exportCtx.fillText(cell.ch, centerX, centerY);
+            }
+          }
+        }
+
+        els.exportCanvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `claude-glyph-${cols}x${rows}-2x.png`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          showToast(`Exported PNG (${canvasW} × ${canvasH} px)`);
+          setStatus(`Downloaded crisp Retina PNG (${canvasW} × ${canvasH} px).`);
+        }, 'image/png');
+      }
+
+      /**
+       * Exports the glyph artwork as a clean, infinitely scalable vector SVG file
+       * with uniform geometric glyph positioning and exact aspect ratio preservation.
+       */
+      function exportSvg() {
+        if (!state.hasImage || !state.gridCells || state.gridCells.length === 0) return;
+
+        const rows = state.lastRows;
+        const cols = state.lastCols;
+        if (rows === 0 || cols === 0) return;
+
+        const { artW, artH } = computeConstantArtworkBox();
+        const padding = 32;
+        const svgW = Math.round(artW + padding * 2);
+        const svgH = Math.round(artH + padding * 2);
+
+        const isLight = state.theme === 'light';
+        const bgHex = isLight ? '#FAF9F6' : '#191919';
+        const borderHex = isLight ? '#E2DFD7' : '#33332F';
+
+        const cellW = artW / cols;
+        const cellH = artH / rows;
+        const scaleMult = (Number(state.fontSize) || 100) / 100;
+        const fontPx = Math.max(3, Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult);
+        const maxAllowedGlyphW = cellW * 0.94 * scaleMult;
+
+        // Group text nodes by fill color for compact, clean SVG output
+        const colorBuckets = new Map();
+
+        for (let y = 0; y < rows; y++) {
+          const row = state.gridCells[y];
+          if (!row) continue;
+          const centerY = padding + (y + 0.5) * cellH;
+
+          for (let x = 0; x < cols; x++) {
+            const cell = row[x];
+            if (!cell || cell.ch === ' ' || !cell.color) continue;
+
+            const centerX = padding + (x + 0.5) * cellW;
+            const naturalW = getGlyphWidthRatio(glyphCtx, cell.ch) * fontPx;
+
+            const cxStr = centerX.toFixed(2);
+            const cyStr = centerY.toFixed(2);
+            const escapedChar = escapeHtml(cell.ch);
+
+            let nodeStr;
+            if (naturalW > maxAllowedGlyphW && naturalW > 0) {
+              const squeezeX = (maxAllowedGlyphW / naturalW).toFixed(3);
+              nodeStr = `    <text x="0" y="0" transform="translate(${cxStr} ${cyStr}) scale(${squeezeX} 1)">${escapedChar}</text>`;
+            } else {
+              nodeStr = `    <text x="${cxStr}" y="${cyStr}">${escapedChar}</text>`;
+            }
+
+            if (!colorBuckets.has(cell.color)) {
+              colorBuckets.set(cell.color, []);
+            }
+            colorBuckets.get(cell.color).push(nodeStr);
+          }
+        }
+
+        const groupsXml = [];
+        colorBuckets.forEach((nodes, fillHex) => {
+          groupsXml.push(`  <g fill="${fillHex}">`, ...nodes, `  </g>`);
+        });
+
+        const svgContent = [
+          `<?xml version="1.0" encoding="UTF-8"?>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}">`,
+          `  <defs>`,
+          `    <style>`,
+          `      @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap');`,
+          `      .glyph-layer text {`,
+          `        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;`,
+          `        font-weight: 500;`,
+          `        font-size: ${fontPx.toFixed(2)}px;`,
+          `        text-anchor: middle;`,
+          `        dominant-baseline: central;`,
+          `      }`,
+          `    </style>`,
+          `  </defs>`,
+          `  <rect x="0.5" y="0.5" width="${svgW - 1}" height="${svgH - 1}" rx="16" fill="${bgHex}" stroke="${borderHex}" />`,
+          `  <g class="glyph-layer">`,
+          ...groupsXml,
+          `  </g>`,
+          `</svg>`,
+        ].join('\n');
+
+        const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `claude-glyph-${cols}x${rows}.svg`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast(`Exported Vector SVG (${cols} × ${rows})`);
+        setStatus(`Downloaded vector SVG (${svgW} × ${svgH} viewBox).`);
+      }
+
+      function toggleSaveDropdown(forceOpen) {
+        if (!els.saveDropdownMenu || !els.saveMenuBtn) return;
+        const isCurrentlyHidden = els.saveDropdownMenu.classList.contains('hidden');
+        const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isCurrentlyHidden;
+
+        if (shouldOpen) {
+          els.saveDropdownMenu.classList.remove('hidden', 'dropdown-open');
+          void els.saveDropdownMenu.offsetWidth;
+          els.saveDropdownMenu.classList.add('dropdown-open');
+          els.saveMenuBtn.setAttribute('aria-expanded', 'true');
+          if (els.saveMenuChevron) els.saveMenuChevron.style.transform = 'rotate(180deg)';
+        } else {
+          els.saveDropdownMenu.classList.add('hidden');
+          els.saveDropdownMenu.classList.remove('dropdown-open');
+          els.saveMenuBtn.setAttribute('aria-expanded', 'false');
+          if (els.saveMenuChevron) els.saveMenuChevron.style.transform = 'rotate(0deg)';
+        }
+      }
+
+      /**
+       * Initializes all event listeners cleanly without duplicate firing.
+       */
+      function bindEvents() {
+        // Theme Switcher
+        els.themeToggleBtn.addEventListener('click', () => {
+          const next = state.theme === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          setStatus(`Switched to ${next === 'light' ? 'Editorial Light' : 'CLI Dark'} mode.`);
+        });
+
+        // Copy ASCII, HTML Modal, Save Dropdown (PNG & SVG)
+        els.copyTextBtn.addEventListener('click', copyPlainText);
+        els.openHtmlModalBtn.addEventListener('click', openHtmlModal);
+
+        els.saveMenuBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleSaveDropdown();
+        });
+
+        els.downloadPngBtn.addEventListener('click', () => {
+          toggleSaveDropdown(false);
+          exportPng();
+        });
+
+        els.downloadSvgBtn.addEventListener('click', () => {
+          toggleSaveDropdown(false);
+          exportSvg();
+        });
+
+        document.addEventListener('click', (e) => {
+          if (els.saveMenuContainer && !els.saveMenuContainer.contains(e.target)) {
+            toggleSaveDropdown(false);
+          }
+        });
+
+        // HTML Export Modal Controls
+        els.closeHtmlModalBtn.addEventListener('click', closeHtmlModal);
+        els.htmlExportModal.addEventListener('click', (e) => {
+          if (e.target === els.htmlExportModal) closeHtmlModal();
+        });
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            toggleSaveDropdown(false);
+            if (!els.htmlExportModal.classList.contains('hidden')) {
+              closeHtmlModal();
+            }
+          }
+        });
+
+        els.htmlIncludeStylesToggle.addEventListener('change', (e) => {
+          state.htmlExport.includeStyles = Boolean(e.target.checked);
+          refreshHtmlExportModal();
+        });
+
+        els.htmlIncludeBgToggle.addEventListener('change', (e) => {
+          state.htmlExport.includeBg = Boolean(e.target.checked);
+          refreshHtmlExportModal();
+        });
+
+        els.htmlResponsiveToggle.addEventListener('change', (e) => {
+          state.htmlExport.responsive = Boolean(e.target.checked);
+          refreshHtmlExportModal();
+        });
+
+        els.tabCodeBtn.addEventListener('click', () => {
+          state.htmlExport.activeTab = 'code';
+          refreshHtmlExportModal();
+        });
+
+        els.tabPreviewBtn.addEventListener('click', () => {
+          state.htmlExport.activeTab = 'preview';
+          refreshHtmlExportModal();
+        });
+
+        els.copyHtmlSnippetBtn.addEventListener('click', copyHtmlSnippet);
+        els.downloadHtmlFileBtn.addEventListener('click', downloadHtmlFile);
+
+        // 1. BULLETPROOF FILE INPUT & DROPZONE CLICK HANDLERS
+        els.fileInput.addEventListener('click', (e) => {
+          e.stopPropagation();
+        });
+
+        els.fileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) {
+            loadImageBlob(file, file.name);
+          }
+          // Reset value so picking the exact same file twice still fires `change`
+          e.target.value = '';
+        });
+
+        if (els.browseTriggerBtn) {
+          els.browseTriggerBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.fileInput.click();
+          });
+        }
+
+        els.dropZone.addEventListener('click', (e) => {
+          if (e.target === els.browseTriggerBtn) return;
+          els.fileInput.click();
+        });
+
+        els.dropZone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            els.fileInput.click();
+          }
+        });
+
+        // 2. FULL-WINDOW + DROPZONE DRAG & DROP
+        const hasFiles = (e) => {
+          if (!e.dataTransfer) return false;
+          if (e.dataTransfer.types) {
+            return Array.from(e.dataTransfer.types).includes('Files');
+          }
+          return true;
+        };
+
+        window.addEventListener('dragenter', (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          state.windowDragCounter += 1;
+          els.globalDropOverlay.classList.remove('hidden');
+          els.globalDropOverlay.classList.add('global-drop-visible');
+          els.dropZone.classList.add('dropzone-active');
+        });
+
+        window.addEventListener('dragover', (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          if (e.dataTransfer) {
+            e.dataTransfer.dropEffect = 'copy';
+          }
+        });
+
+        window.addEventListener('dragleave', (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          state.windowDragCounter = Math.max(0, state.windowDragCounter - 1);
+          if (state.windowDragCounter === 0) {
+            els.globalDropOverlay.classList.add('hidden');
+            els.globalDropOverlay.classList.remove('global-drop-visible');
+            els.dropZone.classList.remove('dropzone-active');
+          }
+        });
+
+        window.addEventListener('drop', (e) => {
+          e.preventDefault();
+          state.windowDragCounter = 0;
+          els.globalDropOverlay.classList.add('hidden');
+          els.globalDropOverlay.classList.remove('global-drop-visible');
+          els.dropZone.classList.remove('dropzone-active');
+
+          const file = extractImageFromTransfer(e.dataTransfer);
+          if (file) {
+            loadImageBlob(file, file.name || 'dropped-image.png');
+          }
+        });
+
+        // 3. GLOBAL CLIPBOARD PASTE (Ctrl+V / Cmd+V anywhere on page)
+        window.addEventListener('paste', (e) => {
+          const activeTag = document.activeElement && document.activeElement.tagName;
+          if (activeTag === 'INPUT' && document.activeElement.type === 'text') return;
+
+          const clipData = e.clipboardData || window.clipboardData;
+          if (!clipData) return;
+
+          const imageBlob = extractImageFromTransfer(clipData);
+          if (imageBlob) {
+            e.preventDefault();
+            const ext = (imageBlob.type && imageBlob.type.split('/')[1]) || 'png';
+            const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+            const name = imageBlob.name || `clipboard-${stamp}.${ext}`;
+            loadImageBlob(imageBlob, name);
+            return;
+          }
+
+          // Optional: support pasting a data:image/... URL string
+          const pastedText = clipData.getData && clipData.getData('text/plain');
+          if (pastedText && /^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(pastedText.trim())) {
+            e.preventDefault();
+            fetch(pastedText.trim())
+              .then((res) => res.blob())
+              .then((blob) => loadImageBlob(blob, 'pasted-data-url.png'))
+              .catch(() => showToast('Invalid image data URL'));
+          }
+        });
+
+        // Sample Scene Buttons
+        document.querySelectorAll('.sample-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-sample');
+            if (key) {
+              loadProceduralSample(key);
+              setStatus(`Loaded sample scene: ${btn.innerText.replace(/\s+/g, ' ').trim()}`);
+            }
+          });
+        });
+
+        // Preset Buttons
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-preset');
+            if (key) applyPreset(key);
+          });
+        });
+
+        // Resolution Slider & Quick Density Pills
+        els.colsSlider.addEventListener('input', (e) => {
+          state.cols = Number(e.target.value);
+          els.colsValue.textContent = `${state.cols} cols`;
+          updateSliderFill(els.colsSlider);
+          scheduleRender();
+        });
+
+        document.querySelectorAll('.density-pill').forEach((pill) => {
+          pill.addEventListener('click', () => {
+            const cols = Number(pill.getAttribute('data-cols'));
+            if (cols) {
+              state.cols = cols;
+              els.colsSlider.value = String(cols);
+              els.colsValue.textContent = `${cols} cols`;
+              updateSliderFill(els.colsSlider);
+              scheduleRender();
+            }
+          });
+        });
+
+        // Character Ramp & Color Mode Selects
+        els.rampSelect.addEventListener('change', (e) => {
+          state.ramp = e.target.value;
+          scheduleRender();
+        });
+
+        els.colorModeSelect.addEventListener('change', (e) => {
+          state.colorMode = e.target.value;
+          scheduleRender();
+        });
+
+        // Tone & Typography Sliders
+        els.fontSizeSlider.addEventListener('input', (e) => {
+          state.fontSize = Number(e.target.value);
+          els.fontSizeValue.textContent = `${state.fontSize}%`;
+          updateSliderFill(els.fontSizeSlider);
+          scheduleRender();
+        });
+
+        els.lineHeightSlider.addEventListener('input', (e) => {
+          state.lineHeight = Number(e.target.value);
+          els.lineHeightValue.textContent = state.lineHeight.toFixed(2);
+          updateSliderFill(els.lineHeightSlider);
+          scheduleRender();
+        });
+
+        els.letterSpacingSlider.addEventListener('input', (e) => {
+          state.letterSpacing = Number(e.target.value);
+          els.letterSpacingValue.textContent = `${state.letterSpacing.toFixed(2)}em`;
+          updateSliderFill(els.letterSpacingSlider);
+          scheduleRender();
+        });
+
+        els.contrastSlider.addEventListener('input', (e) => {
+          state.contrast = Number(e.target.value);
+          els.contrastValue.textContent = state.contrast.toFixed(2);
+          updateSliderFill(els.contrastSlider);
+          scheduleRender();
+        });
+
+        els.brightnessSlider.addEventListener('input', (e) => {
+          state.brightness = Number(e.target.value);
+          els.brightnessValue.textContent = String(state.brightness);
+          updateSliderFill(els.brightnessSlider);
+          scheduleRender();
+        });
+
+        els.invertCheckbox.addEventListener('change', (e) => {
+          state.invert = Boolean(e.target.checked);
+          els.invertKnob.style.transform = state.invert ? 'translateX(16px)' : 'translateX(0px)';
+          scheduleRender();
+        });
+
+        els.resetParamsBtn.addEventListener('click', () => {
+          applyPreset(state.activePresetKey || 'claude-cli');
+          showToast('Reset parameters to preset defaults');
+        });
+
+        // Stage Ambient Shimmer & Pan/Zoom Controls
+        if (els.shimmerToggleBtn) {
+          els.shimmerToggleBtn.addEventListener('click', () => {
+            state.shimmerEnabled = !state.shimmerEnabled;
+            els.artFrame.classList.toggle('shimmer-active', state.shimmerEnabled);
+            els.shimmerToggleBtn.style.borderColor = state.shimmerEnabled ? '#D97757' : 'var(--border-subtle)';
+            els.shimmerToggleBtn.style.color = state.shimmerEnabled ? '#D97757' : 'var(--text-secondary)';
+
+            if (state.shimmerEnabled) {
+              const tickShimmer = () => {
+                if (!state.shimmerEnabled) return;
+                state.shimmerPhase += 0.08;
+                renderGlyphs();
+                state.shimmerRafId = requestAnimationFrame(tickShimmer);
+              };
+              state.shimmerRafId = requestAnimationFrame(tickShimmer);
+              showToast('Ambient star shimmer enabled');
+            } else {
+              if (state.shimmerRafId) cancelAnimationFrame(state.shimmerRafId);
+              renderGlyphs();
+              showToast('Ambient star shimmer off');
+            }
+          });
+        }
+
+        els.fitStageBtn.addEventListener('click', fitArtworkToStage);
+        els.zoomOutBtn.addEventListener('click', () => setZoomAtPoint(state.zoom / 1.2));
+        els.zoomResetBtn.addEventListener('click', fitArtworkToStage);
+        els.zoomInBtn.addEventListener('click', () => setZoomAtPoint(state.zoom * 1.2));
+
+        // Smooth Mouse-Wheel / Trackpad Zoom centered on cursor (no Ctrl key required)
+        els.previewViewport.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+            setZoomAtPoint(state.zoom * zoomFactor, e.clientX, e.clientY);
+          },
+          { passive: false }
+        );
+
+        // Double-click stage to reset pan & zoom
+        els.previewViewport.addEventListener('dblclick', () => {
+          fitArtworkToStage();
+          showToast('Reset canvas view (100%)');
+        });
+
+        // Click-and-Drag Panning (Mouse + Touch)
+        els.previewViewport.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          state.isPanning = true;
+          state.panStartX = e.clientX;
+          state.panStartY = e.clientY;
+          state.panOriginX = state.panX;
+          state.panOriginY = state.panY;
+          els.previewViewport.classList.add('is-panning');
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!state.isPanning) return;
+          state.panX = state.panOriginX + (e.clientX - state.panStartX);
+          state.panY = state.panOriginY + (e.clientY - state.panStartY);
+          applyPanZoomTransform();
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (!state.isPanning) return;
+          state.isPanning = false;
+          els.previewViewport.classList.remove('is-panning');
+        });
+
+        // Touch Panning support for mobile/tablet
+        els.previewViewport.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches.length === 1) {
+              state.isPanning = true;
+              state.panStartX = e.touches[0].clientX;
+              state.panStartY = e.touches[0].clientY;
+              state.panOriginX = state.panX;
+              state.panOriginY = state.panY;
+            }
+          },
+          { passive: true }
+        );
+
+        els.previewViewport.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!state.isPanning || e.touches.length !== 1) return;
+            e.preventDefault();
+            state.panX = state.panOriginX + (e.touches[0].clientX - state.panStartX);
+            state.panY = state.panOriginY + (e.touches[0].clientY - state.panStartY);
+            applyPanZoomTransform();
+          },
+          { passive: false }
+        );
+
+        els.previewViewport.addEventListener('touchend', () => {
+          state.isPanning = false;
+        });
+
+        // Keep constant canvas dimensions responsive on window resize
+        window.addEventListener('resize', () => {
+          scheduleRender();
+        });
+      }
+
+      /**
+       * Bootstraps Claude Glyph Studio on page load.
+       */
+      function init() {
+        startClaudeSpinner();
+        bindEvents();
+        applyTheme('dark');
+        syncControlsFromState();
+        loadProceduralSample('bust');
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
