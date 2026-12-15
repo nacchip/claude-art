@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
     rel="stylesheet"
   />
   <script>
@@ -61,17 +61,17 @@
       --bg-surface: #FAF9F6;
       --bg-elevated: #EFECE4;
       --bg-elevated-hover: #E7E3D9;
-      --border-subtle: #E2DFD7;
-      --border-strong: #CEC9BE;
-      --text-primary: #1A1918;
-      --text-secondary: #5A5751;
-      --text-muted: #878279;
-      --accent: #D97757;
-      --accent-hover: #C45D3B;
-      --accent-soft: #C45D3B;
-      --accent-glow: rgba(217, 119, 87, 0.16);
-      --selection-bg: rgba(217, 119, 87, 0.22);
-      --shadow-card: 0 20px 50px -16px rgba(26, 25, 24, 0.14), 0 0 0 1px rgba(26, 25, 24, 0.04);
+      --border-subtle: #DCD8CE;
+      --border-strong: #C5BFB2;
+      --text-primary: #141312;
+      --text-secondary: #4D4A44;
+      --text-muted: #7A756C;
+      --accent: #C95B37;
+      --accent-hover: #B34B29;
+      --accent-soft: #B34B29;
+      --accent-glow: rgba(201, 91, 55, 0.16);
+      --selection-bg: rgba(201, 91, 55, 0.22);
+      --shadow-card: 0 20px 50px -16px rgba(20, 19, 18, 0.16), 0 0 0 1px rgba(20, 19, 18, 0.06);
     }
 
     * {
@@ -196,18 +196,6 @@
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
     }
 
-    /* Glyph Vector Stage */
-    #glyphStageSvg {
-      display: block;
-      user-select: none;
-      -webkit-user-select: none;
-      pointer-events: none;
-      cursor: grab !important;
-      shape-rendering: optimizeSpeed;
-      text-rendering: optimizeSpeed;
-    }
-
-    #glyphStageSvg text,
     /* Glyph Canvas Stage */
     #glyphStageCanvas {
       display: block;
@@ -297,7 +285,7 @@
     @keyframes glyphWaveReveal {
       0% {
         opacity: 0.2;
-        filter: brightness(1.42) contrast(1.12);
+        filter: brightness(1.3) contrast(1.1);
         transform: translateY(4px) scale(0.994);
       }
       100% {
@@ -644,112 +632,231 @@
       class="border-b lg:border-b-0 lg:border-r p-4 sm:p-5 space-y-5 lg:h-full lg:overflow-y-auto"
       style="background-color: var(--bg-surface); border-color: var(--border-subtle);"
     >
-      <!-- 01 / Image Source -->
+      <!-- 01 / Source (Image or Custom Text) -->
       <section class="space-y-2.5 stagger-in" style="animation-delay: 0.03s;">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <label class="font-mono text-[11px] uppercase tracking-wider font-semibold" style="color: var(--text-secondary);">
-            01 / Image Source
+            01 / Source
           </label>
           <span id="sourceDimensions" class="font-mono text-[11px]" style="color: var(--text-muted);">560 × 560 px</span>
         </div>
 
-        <!-- Hidden File Input placed cleanly outside dropzone click bubble -->
-        <input
-          id="fileInput"
-          type="file"
-          accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.avif"
-          class="hidden"
-        />
-
-        <!-- Interactive Dropzone + Global Paste Support -->
+        <!-- Mode Segmented Switcher: Image vs Text -->
         <div
-          id="dropZone"
-          tabindex="0"
-          role="button"
-          aria-label="Drop image anywhere, paste from clipboard, or click to browse file"
-          class="tactile-card group relative rounded-xl border border-dashed p-3.5 text-center cursor-pointer hover:border-[#D97757] focus:outline-none focus:border-[#D97757]"
+          class="grid grid-cols-2 p-1 rounded-xl border"
           style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          role="tablist"
+          aria-label="Choose source type"
         >
-          <div class="flex flex-col items-center gap-2">
-            <div class="font-mono text-sm text-[#D97757] tracking-widest transition-transform duration-200 group-hover:scale-110">
-              ✢ ✳ ✶ ✻ ✽
+          <button
+            id="modeImageBtn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="py-1.5 px-3 rounded-lg font-mono text-xs font-semibold transition-all cursor-pointer bg-[#D97757] text-white shadow-sm flex items-center justify-center gap-1.5"
+          >
+            <span>▣</span>
+            <span>Image</span>
+          </button>
+          <button
+            id="modeTextBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="py-1.5 px-3 rounded-lg font-mono text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+            style="color: var(--text-secondary);"
+          >
+            <span>Tt</span>
+            <span>Text / Banner</span>
+          </button>
+        </div>
+
+        <!-- PANEL A: IMAGE SOURCE -->
+        <div id="imageSourcePanel" class="space-y-2.5">
+          <input
+            id="fileInput"
+            type="file"
+            accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.avif"
+            class="hidden"
+          />
+
+          <!-- Interactive Dropzone + Global Paste Support -->
+          <div
+            id="dropZone"
+            tabindex="0"
+            role="button"
+            aria-label="Drop image anywhere, paste from clipboard, or click to browse file"
+            class="tactile-card group relative rounded-xl border border-dashed p-3.5 text-center cursor-pointer hover:border-[#D97757] focus:outline-none focus:border-[#D97757]"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          >
+            <div class="flex flex-col items-center gap-2">
+              <div class="font-mono text-sm text-[#D97757] tracking-widest transition-transform duration-200 group-hover:scale-110">
+                ✢ ✳ ✶ ✻ ✽
+              </div>
+              <p class="text-xs font-medium" style="color: var(--text-primary);">
+                Drop image anywhere, paste (<span class="font-mono text-[11px] px-1 py-0.5 rounded border" style="border-color: var(--border-subtle); background-color: var(--bg-surface);">Ctrl/⌘V</span>), or
+                <button
+                  id="browseTriggerBtn"
+                  type="button"
+                  class="text-[#D97757] hover:text-[#E89B7C] underline underline-offset-2 font-semibold cursor-pointer"
+                >
+                  browse
+                </button>
+              </p>
+              <p class="text-[11px]" style="color: var(--text-muted);">
+                PNG, JPG, WEBP, SVG, GIF — 100% local in-browser rendering
+              </p>
             </div>
-            <p class="text-xs font-medium" style="color: var(--text-primary);">
-              Drop image anywhere, paste (<span class="font-mono text-[11px] px-1 py-0.5 rounded border" style="border-color: var(--border-subtle); background-color: var(--bg-surface);">Ctrl/⌘V</span>), or
-              <button
-                id="browseTriggerBtn"
-                type="button"
-                class="text-[#D97757] hover:text-[#E89B7C] underline underline-offset-2 font-semibold cursor-pointer"
-              >
-                browse
-              </button>
-            </p>
-            <p class="text-[11px]" style="color: var(--text-muted);">
-              PNG, JPG, WEBP, SVG, GIF — 100% local in-browser rendering
-            </p>
+
+            <!-- Active Loaded Image Thumbnail Pill -->
+            <div
+              id="sourceBadge"
+              class="mt-3 pt-2.5 border-t flex items-center justify-between gap-2.5 text-left"
+              style="border-color: var(--border-subtle);"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img
+                  id="sourceThumb"
+                  alt="Loaded source preview"
+                  class="w-8 h-8 rounded-md object-cover border shrink-0 bg-black/20"
+                  style="border-color: var(--border-subtle);"
+                />
+                <div class="min-w-0">
+                  <p id="sourceFileName" class="font-mono text-[11px] font-medium truncate" style="color: var(--text-primary);">
+                    scene-01-bust.procedural
+                  </p>
+                  <p id="sourceSubInfo" class="font-mono text-[10px] truncate" style="color: var(--text-muted);">
+                    Procedural Sample · Ready
+                  </p>
+                </div>
+              </div>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#D97757]/15 text-[#D97757] shrink-0">
+                ACTIVE
+              </span>
+            </div>
           </div>
 
-          <!-- Active Loaded Image Thumbnail Pill -->
-          <div
-            id="sourceBadge"
-            class="mt-3 pt-2.5 border-t flex items-center justify-between gap-2.5 text-left"
-            style="border-color: var(--border-subtle);"
-          >
-            <div class="flex items-center gap-2.5 min-w-0">
-              <img
-                id="sourceThumb"
-                alt="Loaded source preview"
-                class="w-8 h-8 rounded-md object-cover border shrink-0 bg-black/20"
-                style="border-color: var(--border-subtle);"
-              />
-              <div class="min-w-0">
-                <p id="sourceFileName" class="font-mono text-[11px] font-medium truncate" style="color: var(--text-primary);">
-                  scene-01-bust.procedural
-                </p>
-                <p id="sourceSubInfo" class="font-mono text-[10px] truncate" style="color: var(--text-muted);">
-                  Procedural Sample · Ready
-                </p>
-              </div>
-            </div>
-            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#D97757]/15 text-[#D97757] shrink-0">
-              ACTIVE
+          <!-- Sample Scenes -->
+          <div class="space-y-1.5 pt-0.5">
+            <span class="block font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
+              Procedural Sample Scenes
             </span>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                data-sample="bust"
+                class="sample-btn tactile-card card-selected px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
+                style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+              >
+                <span class="block font-mono text-[#D97757] text-[10px]">01 · BUST</span>
+                <span class="block truncate">Portrait / Bust</span>
+              </button>
+              <button
+                type="button"
+                data-sample="starburst"
+                class="sample-btn tactile-card px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
+                style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+              >
+                <span class="block font-mono text-[#D97757] text-[10px]">02 · ORBIT</span>
+                <span class="block truncate">Sparkle / Orbit</span>
+              </button>
+              <button
+                type="button"
+                data-sample="horizon"
+                class="sample-btn tactile-card px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
+                style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+              >
+                <span class="block font-mono text-[#D97757] text-[10px]">03 · RIDGE</span>
+                <span class="block truncate">Ridges / Topo</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Sample Scenes -->
-        <div class="space-y-1.5 pt-0.5">
-          <span class="block font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
-            Procedural Sample Scenes
-          </span>
-          <div class="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              data-sample="bust"
-              class="sample-btn tactile-card card-selected px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
-              style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-            >
-              <span class="block font-mono text-[#D97757] text-[10px]">01 · BUST</span>
-              <span class="block truncate">Portrait / Bust</span>
-            </button>
-            <button
-              type="button"
-              data-sample="starburst"
-              class="sample-btn tactile-card px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
-              style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-            >
-              <span class="block font-mono text-[#D97757] text-[10px]">02 · ORBIT</span>
-              <span class="block truncate">Sparkle / Orbit</span>
-            </button>
-            <button
-              type="button"
-              data-sample="horizon"
-              class="sample-btn tactile-card px-2.5 py-2 rounded-lg text-[11px] font-medium border text-left cursor-pointer hover:border-[#D97757]"
-              style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
-            >
-              <span class="block font-mono text-[#D97757] text-[10px]">03 · RIDGE</span>
-              <span class="block truncate">Ridges / Topo</span>
-            </button>
+        <!-- PANEL B: TEXT / TYPOGRAPHY SOURCE -->
+        <div id="textSourcePanel" class="hidden space-y-2.5">
+          <div
+            class="rounded-xl p-3 border space-y-2.5"
+            style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
+          >
+            <div class="flex items-center justify-between">
+              <label for="customTextInput" class="font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted);">
+                Custom Text (Multi-line)
+              </label>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-text-preset="CLAUDE"
+                  class="text-preset-pill px-1.5 py-0.5 rounded font-mono text-[10px] border cursor-pointer hover:border-[#D97757]"
+                  style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+                >
+                  CLAUDE
+                </button>
+                <button
+                  type="button"
+                  data-text-preset="✻ CODE"
+                  class="text-preset-pill px-1.5 py-0.5 rounded font-mono text-[10px] border cursor-pointer hover:border-[#D97757]"
+                  style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+                >
+                  ✻ CODE
+                </button>
+                <button
+                  type="button"
+                  data-text-preset="HELLO&#10;WORLD"
+                  class="text-preset-pill px-1.5 py-0.5 rounded font-mono text-[10px] border cursor-pointer hover:border-[#D97757]"
+                  style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
+                >
+                  2-Line
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              id="customTextInput"
+              rows="2"
+              placeholder="Type text to render into Claude glyphs..."
+              class="w-full rounded-lg px-3 py-2 text-sm font-mono font-semibold border outline-none resize-y transition-colors focus:border-[#D97757]"
+              style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+            >CLAUDE</textarea>
+
+            <!-- Typography Font & Weight Controls -->
+            <div class="grid grid-cols-2 gap-2">
+              <div class="space-y-1">
+                <label for="textFontSelect" class="block font-mono text-[10px] uppercase" style="color: var(--text-muted);">
+                  Typeface
+                </label>
+                <select
+                  id="textFontSelect"
+                  class="w-full rounded-lg px-2 py-1.5 text-[11px] font-medium border outline-none cursor-pointer focus:border-[#D97757]"
+                  style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+                >
+                  <option value="mono">JetBrains Mono</option>
+                  <option value="serif">Newsreader Serif</option>
+                  <option value="sans">Inter Geometric</option>
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <label for="textWeightSelect" class="block font-mono text-[10px] uppercase" style="color: var(--text-muted);">
+                  Stroke Weight
+                </label>
+                <select
+                  id="textWeightSelect"
+                  class="w-full rounded-lg px-2 py-1.5 text-[11px] font-medium border outline-none cursor-pointer focus:border-[#D97757]"
+                  style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);"
+                >
+                  <option value="800">Extra Bold (800)</option>
+                  <option value="700" selected>Bold (700)</option>
+                  <option value="500">Medium (500)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Glow / Emboss Depth Toggle for Text -->
+            <div class="flex items-center justify-between pt-0.5">
+              <span class="text-[11px]" style="color: var(--text-secondary);">Radial Luminance Shading</span>
+              <input id="textShadingCheckbox" type="checkbox" checked class="accent-[#D97757] w-4 h-4 cursor-pointer" />
+            </div>
           </div>
         </div>
       </section>
@@ -790,7 +897,7 @@
               <span class="preset-dot font-mono text-[11px] text-[#D97757]">✳</span>
             </div>
             <p class="text-[11px] leading-snug" style="color: var(--text-secondary);">
-              Editorial paper light with crisp coral stars.
+              Crisp editorial paper ink with deep coral stars.
             </p>
           </button>
 
@@ -916,9 +1023,9 @@
             class="w-full rounded-lg px-3 py-2 text-xs font-medium border outline-none transition-colors focus:border-[#D97757] cursor-pointer"
             style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
           >
-            <option value="claude-duotone">Claude Duotone (Terracotta + Cream)</option>
-            <option value="cli-gradient">CLI Gradient (Umber → Terracotta → Peach → Cream)</option>
-            <option value="mono-terracotta">Monochrome Terracotta (#D97757)</option>
+            <option value="claude-duotone">Claude Duotone (Terracotta + Ink/Cream)</option>
+            <option value="cli-gradient">CLI Gradient (Umber → Terracotta → Ink/Cream)</option>
+            <option value="mono-terracotta">Monochrome Terracotta (#D97757 / #B34B29)</option>
             <option value="warm-clamped">Warm Anthropic Tints</option>
           </select>
         </div>
@@ -1128,10 +1235,10 @@
         style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
       >
         <div id="statusMessage" class="truncate">
-          <span class="text-[#D97757]">✻</span> Ready. Drop or paste (Ctrl/Cmd+V) any image, or pick a preset.
+          <span class="text-[#D97757]">✻</span> Ready. Drop or paste (Ctrl/Cmd+V) any image, or switch to Text mode.
         </div>
         <div class="hidden md:block shrink-0" style="color: var(--text-muted);">
-          JetBrains Mono · Dynamic Glyph Aspect Lock · HTML &amp; 3× PNG
+          JetBrains Mono · High-Contrast Editorial Light · Image &amp; Text Engine
         </div>
       </footer>
     </section>
@@ -1344,12 +1451,13 @@
     /**
      * CLAUDE ART
      * Local ASCII & Unicode Glyph Halftone Studio in the aesthetic of Claude / Anthropic.
-     * High-Performance Glyph Atlas & Vector Engine with Pan/Zoom and Aspect-Locked Rendering.
+     * Supports both Image Halftone and Custom Text Typography Banner generation,
+     * with crisp ink contrast in Editorial Light mode.
      */
     (function () {
       'use strict';
 
-      // Glyph ramps ordered from sparse (dark/negative space) to dense (bright/accent)
+      // Glyph ramps ordered from sparse (negative space) to dense (accent/ink)
       const GLYPH_RAMPS = {
         'claude-stars': ' ·:+*✢✳✶✻✽#',
         'classic-cli': ' .:-=+*#%@',
@@ -1375,12 +1483,12 @@
         'terminal-sparkles': {
           name: 'Terminal Sparkles',
           theme: 'light',
-          cols: 104,
-          fontSize: 100,
+          cols: 108,
+          fontSize: 105,
           lineHeight: 1.15,
           letterSpacing: 0.0,
-          contrast: 1.25,
-          brightness: 4,
+          contrast: 1.32,
+          brightness: 0,
           invert: false,
           ramp: 'claude-stars',
           colorMode: 'cli-gradient',
@@ -1416,9 +1524,14 @@
       // Application State
       const state = {
         theme: 'dark', // 'dark' | 'light'
+        sourceMode: 'image', // 'image' | 'text'
         activePresetKey: 'claude-cli',
         activeSampleKey: 'bust',
         presetName: 'Claude Code CLI',
+        customText: 'CLAUDE',
+        textFont: 'mono',
+        textWeight: '700',
+        textShading: true,
         cols: 112,
         fontSize: 100, // Glyph Scale % inside cell
         lineHeight: 1.15,
@@ -1441,7 +1554,6 @@
         shimmerRafId: null,
         windowDragCounter: 0,
         plainTextCache: '',
-        htmlLinesCache: [],
         gridCells: [],
         lastCols: 112,
         lastRows: 63,
@@ -1476,6 +1588,14 @@
         saveDropdownMenu: document.getElementById('saveDropdownMenu'),
         downloadPngBtn: document.getElementById('downloadPngBtn'),
         downloadSvgBtn: document.getElementById('downloadSvgBtn'),
+        modeImageBtn: document.getElementById('modeImageBtn'),
+        modeTextBtn: document.getElementById('modeTextBtn'),
+        imageSourcePanel: document.getElementById('imageSourcePanel'),
+        textSourcePanel: document.getElementById('textSourcePanel'),
+        customTextInput: document.getElementById('customTextInput'),
+        textFontSelect: document.getElementById('textFontSelect'),
+        textWeightSelect: document.getElementById('textWeightSelect'),
+        textShadingCheckbox: document.getElementById('textShadingCheckbox'),
         fileInput: document.getElementById('fileInput'),
         browseTriggerBtn: document.getElementById('browseTriggerBtn'),
         dropZone: document.getElementById('dropZone'),
@@ -1683,6 +1803,135 @@
       }
 
       /**
+       * Switches between Image Mode and Custom Text Mode.
+       */
+      function setSourceMode(mode) {
+        state.sourceMode = mode === 'text' ? 'text' : 'image';
+        const isText = state.sourceMode === 'text';
+
+        els.imageSourcePanel.classList.toggle('hidden', isText);
+        els.textSourcePanel.classList.toggle('hidden', !isText);
+
+        if (isText) {
+          els.modeTextBtn.classList.add('bg-[#D97757]', 'text-white', 'shadow-sm');
+          els.modeTextBtn.style.color = '';
+          els.modeTextBtn.setAttribute('aria-selected', 'true');
+
+          els.modeImageBtn.classList.remove('bg-[#D97757]', 'text-white', 'shadow-sm');
+          els.modeImageBtn.style.color = 'var(--text-secondary)';
+          els.modeImageBtn.setAttribute('aria-selected', 'false');
+
+          rasterizeTextToSource();
+          triggerRevealAnimation();
+          setStatus('Text Banner mode active — type anything to render in Claude glyphs.');
+        } else {
+          els.modeImageBtn.classList.add('bg-[#D97757]', 'text-white', 'shadow-sm');
+          els.modeImageBtn.style.color = '';
+          els.modeImageBtn.setAttribute('aria-selected', 'true');
+
+          els.modeTextBtn.classList.remove('bg-[#D97757]', 'text-white', 'shadow-sm');
+          els.modeTextBtn.style.color = 'var(--text-secondary)';
+          els.modeTextBtn.setAttribute('aria-selected', 'false');
+
+          loadProceduralSample(state.activeSampleKey || 'bust');
+          setStatus('Image mode active.');
+        }
+      }
+
+      /**
+       * Rasterizes custom multi-line text onto an offscreen high-res canvas with
+       * optional radial/vertical luminance shading so glyph ramps sculpt the letterforms.
+       */
+      function rasterizeTextToSource() {
+        const rawText = (els.customTextInput && els.customTextInput.value) || 'CLAUDE';
+        state.customText = rawText;
+
+        const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+        const nonEmptyLines = lines.some((l) => l.trim().length > 0) ? lines : ['CLAUDE'];
+
+        const fontMap = {
+          mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
+          serif: '"Newsreader", Georgia, serif',
+          sans: '"Inter", -apple-system, BlinkMacSystemFont, sans-serif',
+        };
+        const chosenFamily = fontMap[state.textFont] || fontMap.mono;
+        const chosenWeight = state.textWeight || '700';
+
+        const tempCanvas = document.createElement('canvas');
+        const ctx = tempCanvas.getContext('2d');
+
+        const baseFontSize = 180;
+        ctx.font = `${chosenWeight} ${baseFontSize}px ${chosenFamily}`;
+
+        let maxLineWidth = 120;
+        nonEmptyLines.forEach((line) => {
+          const w = ctx.measureText(line || ' ').width;
+          if (w > maxLineWidth) maxLineWidth = w;
+        });
+
+        const lineHeightPx = Math.round(baseFontSize * 1.14);
+        const padX = Math.round(baseFontSize * 0.42);
+        const padY = Math.round(baseFontSize * 0.36);
+
+        const canvasW = Math.min(2200, Math.max(420, Math.round(maxLineWidth + padX * 2)));
+        const canvasH = Math.min(1800, Math.max(240, Math.round(nonEmptyLines.length * lineHeightPx + padY * 2)));
+
+        tempCanvas.width = canvasW;
+        tempCanvas.height = canvasH;
+
+        // Deep black background for clean luminance extraction
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // Subtle atmospheric radial glow behind text if shading enabled
+        if (state.textShading) {
+          const glow = ctx.createRadialGradient(
+            canvasW * 0.5,
+            canvasH * 0.5,
+            10,
+            canvasW * 0.5,
+            canvasH * 0.5,
+            Math.max(canvasW, canvasH) * 0.55
+          );
+          glow.addColorStop(0, 'rgba(232, 155, 124, 0.24)');
+          glow.addColorStop(0.6, 'rgba(217, 119, 87, 0.08)');
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, canvasW, canvasH);
+        }
+
+        ctx.font = `${chosenWeight} ${baseFontSize}px ${chosenFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Sculpted gradient fill across the letterforms
+        if (state.textShading) {
+          const textGrad = ctx.createLinearGradient(0, padY * 0.5, canvasW * 0.25, canvasH - padY * 0.5);
+          textGrad.addColorStop(0, '#FFFFFF');
+          textGrad.addColorStop(0.55, '#F2C1AE');
+          textGrad.addColorStop(1, '#B86B52');
+          ctx.fillStyle = textGrad;
+        } else {
+          ctx.fillStyle = '#FFFFFF';
+        }
+
+        const totalTextH = nonEmptyLines.length * lineHeightPx;
+        const startY = (canvasH - totalTextH) / 2 + lineHeightPx * 0.52;
+
+        nonEmptyLines.forEach((line, idx) => {
+          ctx.fillText(line, canvasW / 2, startY + idx * lineHeightPx);
+        });
+
+        commitDrawableToSource(
+          tempCanvas,
+          canvasW,
+          canvasH,
+          'typography-banner.text',
+          `${nonEmptyLines.length} line(s) · ${canvasW}×${canvasH} px`
+        );
+      }
+
+      /**
        * Switches between CLI Dark and Editorial Light modes.
        */
       function applyTheme(nextTheme) {
@@ -1712,7 +1961,7 @@
           return glyphWidthRatioCache.get(ch);
         }
         ctx.save();
-        ctx.font = `500 40px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
+        ctx.font = `600 40px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
         const w = ctx.measureText(ch).width;
         ctx.restore();
         const ratio = w > 0 ? w / 40 : 0.6;
@@ -1732,7 +1981,7 @@
             : 1;
 
         const vpRect = els.previewViewport ? els.previewViewport.getBoundingClientRect() : null;
-        const maxStageW = vpRect && vpRect.width > 160 ? Math.min(640, vpRect.width - 96) : 520;
+        const maxStageW = vpRect && vpRect.width > 160 ? Math.min(680, vpRect.width - 96) : 540;
         const maxStageH = vpRect && vpRect.height > 160 ? Math.min(640, vpRect.height - 96) : 520;
 
         let artW = maxStageW;
@@ -1743,7 +1992,7 @@
         }
 
         artW = Math.max(200, Math.round(artW));
-        artH = Math.max(200, Math.round(artH));
+        artH = Math.max(140, Math.round(artH));
 
         return { artW, artH, imgAspect };
       }
@@ -1751,7 +2000,8 @@
       /**
        * Core Halftone Engine:
        * 1. Locks the artwork's physical box (artW × artH) to the source image's true aspect ratio.
-       * 2. Uses cached lookup tables and single-pass color batching for 60fps scrubbing even at 220 cols.
+       * 2. Applies crisp editorial ink contrast & gamma curve in Light Mode so light-theme renders
+       *    have razor-sharp structure instead of washed-out pastel tones.
        */
       function renderGlyphs() {
         if (!state.hasImage || state.sourceWidth <= 0 || state.sourceHeight <= 0) return;
@@ -1772,7 +2022,7 @@
           sampleCanvas.height = rows;
         }
         sampleCtx.imageSmoothingEnabled = true;
-        sampleCtx.imageSmoothingQuality = 'medium';
+        sampleCtx.imageSmoothingQuality = 'high';
         sampleCtx.drawImage(els.sourceCanvas, 0, 0, cols, rows);
 
         const imgData = sampleCtx.getImageData(0, 0, cols, rows).data;
@@ -1780,11 +2030,13 @@
         const rampChars = Array.from(rampStr);
         const rampMax = rampChars.length - 1;
 
-        const contrastFactor = Number(state.contrast) || 1.0;
+        const isLight = state.theme === 'light';
+        // Boost contrast slightly on Editorial Light paper so details stay crisp and legible
+        const baseContrast = Number(state.contrast) || 1.0;
+        const contrastFactor = isLight ? baseContrast * 1.14 : baseContrast;
         const brightnessOffset = (Number(state.brightness) || 0) / 255;
         const invert = Boolean(state.invert);
 
-        // Precompute 256-entry LUT for luma -> { ch, color, luma } when palette depends only on luminance
         const isLumaOnlyPalette = state.colorMode !== 'warm-clamped';
         let lumaLut = null;
         if (isLumaOnlyPalette) {
@@ -1793,7 +2045,13 @@
             let l = ((i / 255) - 0.5) * contrastFactor + 0.5 + brightnessOffset;
             if (l < 0) l = 0;
             else if (l > 1) l = 1;
+
+            // In Editorial Light mode, apply subtle gamma curve so midtones hold rich ink density
+            if (isLight) {
+              l = Math.pow(l, 0.86);
+            }
             if (invert) l = 1 - l;
+
             const gIdx = (l * rampMax + 0.5) | 0;
             const ch = rampChars[gIdx] || ' ';
             lumaLut[i] = {
@@ -1820,7 +2078,6 @@
             const a = imgData[idx + 3];
 
             if (isLumaOnlyPalette) {
-              // Fast integer sRGB luma weighted by alpha
               const rawLumaByte = ((((54 * r + 183 * g + 19 * b) >> 8) * a + 127) / 255) | 0;
               const entry = lumaLut[rawLumaByte < 0 ? 0 : rawLumaByte > 255 ? 255 : rawLumaByte];
               plainRow += entry.ch;
@@ -1830,6 +2087,7 @@
               luma = (luma - 0.5) * contrastFactor + 0.5 + brightnessOffset;
               if (luma < 0) luma = 0;
               else if (luma > 1) luma = 1;
+              if (isLight) luma = Math.pow(luma, 0.86);
               if (invert) luma = 1 - luma;
 
               const glyphIndex = (luma * rampMax + 0.5) | 0;
@@ -1846,13 +2104,11 @@
 
         state.gridCells = gridCells;
         state.plainTextCache = plainLines.join('\n');
-        state.htmlLinesCache = []; // Built lazily only when HTML Export Modal is opened
         state.lastCols = cols;
         state.lastRows = rows;
-
-        // Paint crisp canvas preview with uniform cell grid
         state.lastArtW = artW;
         state.lastArtH = artH;
+
         paintGlyphCanvasStage(artW, artH, cols, rows, cellW, cellH);
 
         const gridLabel = `${cols} × ${rows} glyphs`;
@@ -1866,15 +2122,15 @@
           els.aspectTelemetry.textContent = ratioStr;
         }
 
-        // Keep HTML Export Modal synced if currently open
         if (els.htmlExportModal && !els.htmlExportModal.classList.contains('hidden')) {
           refreshHtmlExportModal();
         }
       }
 
       /**
-       * Renders `state.gridCells` onto `#glyphStageCanvas` as a fast raster image
-       * with uniform geometric cells and crisp DPR scaling.
+       * Renders `state.gridCells` onto `#glyphStageCanvas` with crisp DPR scaling.
+       * In Editorial Light mode, uses slightly bolder font weight & subtle ink reinforcement
+       * so thin symbols (`·`, `:`, `+`, `✢`, `✳`) look razor-sharp on cream paper.
        */
       function paintGlyphCanvasStage(artW, artH, cols, rows, cellW, cellH) {
         const canvasEl = els.glyphStageCanvas;
@@ -1899,8 +2155,9 @@
         const scaleMult = (Number(state.fontSize) || 100) / 100;
         const fontPx = Math.max(2.5, Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult);
         const maxAllowedGlyphW = cellW * 0.94 * scaleMult;
+        const fontWeight = isLight ? '600' : '500';
 
-        stageCtx.font = `500 ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+        stageCtx.font = `${fontWeight} ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
         stageCtx.textAlign = 'center';
         stageCtx.textBaseline = 'middle';
 
@@ -1954,7 +2211,7 @@
       }
 
       /**
-       * Interactive Pan & Wheel-Zoom Viewport Engine (True Vector Re-Rasterization, Zero Blur)
+       * Interactive Pan & Wheel-Zoom Viewport Engine
        */
       function applyPanZoomTransform() {
         if (!els.panZoomLayer) return;
@@ -1988,7 +2245,6 @@
         const vpCenterX = vpRect.left + vpRect.width / 2;
         const vpCenterY = vpRect.top + vpRect.height / 2;
 
-        // Point relative to viewport center
         const pointerOffsetX = (typeof clientX === 'number' ? clientX : vpCenterX) - vpCenterX;
         const pointerOffsetY = (typeof clientY === 'number' ? clientY : vpCenterY) - vpCenterY;
 
@@ -2047,7 +2303,6 @@
         ctx.fillRect(0, 0, size, size);
 
         if (sampleKey === 'bust') {
-          // Sculpted Editorial Bust Silhouette with Rim Lighting
           const bgGlow = ctx.createRadialGradient(size * 0.5, size * 0.44, 24, size * 0.5, size * 0.46, size * 0.48);
           bgGlow.addColorStop(0, 'rgba(232, 155, 124, 0.34)');
           bgGlow.addColorStop(0.55, 'rgba(217, 119, 87, 0.14)');
@@ -2055,14 +2310,12 @@
           ctx.fillStyle = bgGlow;
           ctx.fillRect(0, 0, size, size);
 
-          // Subtle architectural orbit halo
           ctx.strokeStyle = 'rgba(244, 243, 238, 0.25)';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.arc(size * 0.5, size * 0.42, size * 0.34, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Shoulders & Draped Torso
           const torsoGrad = ctx.createLinearGradient(size * 0.22, size * 0.55, size * 0.78, size * 0.96);
           torsoGrad.addColorStop(0, '#F4F3EE');
           torsoGrad.addColorStop(0.42, '#D97757');
@@ -2076,14 +2329,12 @@
           ctx.closePath();
           ctx.fill();
 
-          // Neck column
           const neckGrad = ctx.createLinearGradient(size * 0.42, size * 0.48, size * 0.58, size * 0.66);
           neckGrad.addColorStop(0, '#E89B7C');
           neckGrad.addColorStop(1, '#7A4230');
           ctx.fillStyle = neckGrad;
           ctx.fillRect(size * 0.435, size * 0.48, size * 0.13, size * 0.17);
 
-          // Sculpted Head with directional key-light
           const headGrad = ctx.createRadialGradient(size * 0.42, size * 0.34, 14, size * 0.5, size * 0.38, size * 0.19);
           headGrad.addColorStop(0, '#FAF9F6');
           headGrad.addColorStop(0.48, '#E89B7C');
@@ -2094,7 +2345,6 @@
           ctx.ellipse(size * 0.5, size * 0.37, size * 0.135, size * 0.175, 0, 0, Math.PI * 2);
           ctx.fill();
         } else if (sampleKey === 'starburst') {
-          // Claude Signature 12-Ray Sparkle & Orbital Rings
           ctx.save();
           ctx.translate(size * 0.5, size * 0.5);
 
@@ -2108,7 +2358,6 @@
           ctx.arc(0, 0, size * 0.44, 0, Math.PI * 2);
           ctx.fill();
 
-          // Concentric orbital rings
           [0.24, 0.34, 0.42].forEach((rRatio, i) => {
             ctx.strokeStyle = i === 1 ? 'rgba(244, 243, 238, 0.55)' : 'rgba(217, 119, 87, 0.38)';
             ctx.lineWidth = i === 1 ? 3 : 2;
@@ -2117,7 +2366,6 @@
             ctx.stroke();
           });
 
-          // 12-spoke Claude Asterisk Rays
           const spokes = 12;
           for (let i = 0; i < spokes; i++) {
             ctx.save();
@@ -2147,7 +2395,6 @@
           ctx.fill();
           ctx.restore();
         } else {
-          // Topographic / Layered Terracotta Ridges
           const skyGlow = ctx.createRadialGradient(size * 0.68, size * 0.26, 12, size * 0.68, size * 0.26, size * 0.35);
           skyGlow.addColorStop(0, '#FAF9F6');
           skyGlow.addColorStop(0.35, '#E89B7C');
@@ -2156,13 +2403,11 @@
           ctx.fillStyle = skyGlow;
           ctx.fillRect(0, 0, size, size);
 
-          // Sun disc
           ctx.fillStyle = '#FAF9F6';
           ctx.beginPath();
           ctx.arc(size * 0.68, size * 0.26, size * 0.085, 0, Math.PI * 2);
           ctx.fill();
 
-          // Layered dune / mountain ridges
           const layers = [
             { yBase: 0.44, amp: 52, freq: 0.011, phase: 0.4, c1: '#E89B7C', c2: '#5E3224' },
             { yBase: 0.58, amp: 64, freq: 0.009, phase: 2.1, c1: '#F4F3EE', c2: '#8F4932' },
@@ -2218,7 +2463,6 @@
         state.sourceHeight = h;
         state.hasImage = true;
 
-        // Update UI Source Badge & Thumbnail
         els.sourceDimensions.textContent = `${w} × ${h} px`;
         if (els.sourceFileName) els.sourceFileName.textContent = fileName || 'uploaded-image';
         if (els.sourceSubInfo) els.sourceSubInfo.textContent = subInfo || `${w} × ${h} px · Ready`;
@@ -2237,8 +2481,7 @@
       }
 
       /**
-       * Bulletproof Image File / Blob Loader:
-       * Tries FileReader -> Image, with fallback to ObjectURL -> Image and createImageBitmap.
+       * Bulletproof Image File / Blob Loader
        */
       async function loadImageBlob(fileOrBlob, explicitName) {
         if (!fileOrBlob) return;
@@ -2282,6 +2525,15 @@
           });
 
           const result = await decodeViaImageElement(dataUrl);
+          if (state.sourceMode !== 'image') {
+            state.sourceMode = 'image';
+            els.imageSourcePanel.classList.remove('hidden');
+            els.textSourcePanel.classList.add('hidden');
+            els.modeImageBtn.classList.add('bg-[#D97757]', 'text-white', 'shadow-sm');
+            els.modeImageBtn.style.color = '';
+            els.modeTextBtn.classList.remove('bg-[#D97757]', 'text-white', 'shadow-sm');
+            els.modeTextBtn.style.color = 'var(--text-secondary)';
+          }
           state.activeSampleKey = '';
           const sizeLabel = fileOrBlob.size ? `${(fileOrBlob.size / 1024).toFixed(1)} KB` : 'Clipboard Blob';
           commitDrawableToSource(result.drawable, result.width, result.height, fileName, `${result.width}×${result.height} · ${sizeLabel}`);
@@ -2289,7 +2541,7 @@
           setStatus(`Rendered "${fileName}" (${result.width} × ${result.height} px).`);
           return;
         } catch (err1) {
-          // Fall through to Strategy 2
+          // Fall through
         }
 
         // Strategy 2: Blob ObjectURL -> Image
@@ -2303,7 +2555,7 @@
           setStatus(`Rendered "${fileName}" (${result.width} × ${result.height} px).`);
           return;
         } catch (err2) {
-          // Fall through to Strategy 3
+          // Fall through
         } finally {
           if (objUrl) {
             setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
@@ -2322,7 +2574,7 @@
             return;
           }
         } catch (err3) {
-          // All strategies failed
+          // Failed
         }
 
         showToast('Could not decode image file');
@@ -2360,22 +2612,27 @@
 
       /**
        * Maps luminance (0..1) and RGB pixel values to a Claude / Anthropic hex color.
+       * Editorial Light mode uses high-contrast, saturated terracotta & deep espresso-ink
+       * values so renders stay crisp and legible against warm paper (#FAF9F6).
        */
       function computeGlyphColor(luma, r, g, b) {
         const isLight = state.theme === 'light';
 
         if (state.colorMode === 'mono-terracotta') {
           if (isLight) {
-            return luma > 0.65 ? '#B84E2C' : '#D97757';
+            if (luma < 0.42) return '#D97757';
+            if (luma < 0.78) return '#BA4C28';
+            return '#7E2E14';
           }
           return luma > 0.72 ? '#E89B7C' : '#D97757';
         }
 
         if (state.colorMode === 'claude-duotone') {
           if (isLight) {
-            if (luma < 0.36) return '#8F4932';
-            if (luma < 0.74) return '#D97757';
-            return '#1A1918';
+            // High-contrast editorial ink & terracotta on light paper
+            if (luma < 0.30) return '#C95D3A';
+            if (luma < 0.64) return '#9A3B1E';
+            return '#141312';
           } else {
             if (luma < 0.32) return '#9A523B';
             if (luma < 0.72) return '#D97757';
@@ -2391,10 +2648,10 @@
             [244, 243, 238], // Warm Cream
           ];
           const stopsLight = [
-            [217, 119, 87],  // Terracotta
-            [184, 78, 44],   // Burnt Coral
-            [115, 54, 35],   // Espresso Terracotta
-            [26, 25, 24],    // Ink Charcoal
+            [209, 102, 66],  // Rich Terracotta (sparse details)
+            [168, 63, 30],   // Deep Burnt Coral (midtones)
+            [94, 36, 19],    // Roasted Umber (strong shapes)
+            [20, 19, 18],    // Crisp Editorial Ink (peak density)
           ];
           const stops = isLight ? stopsLight : stopsDark;
           const scaled = Math.max(0, Math.min(stops.length - 1.0001, luma * (stops.length - 1)));
@@ -2408,20 +2665,82 @@
           return rgbToHex(rr, gg, bb);
         }
 
-        // 'warm-clamped': Blend original image hue with warm Anthropic terracotta/cream
-        const warmR = isLight ? 196 : 232;
-        const warmG = isLight ? 93 : 155;
-        const warmB = isLight ? 59 : 124;
-        const mix = 0.45;
-        const rr = Math.round(r * (1 - mix) + warmR * mix);
-        const gg = Math.round(g * (1 - mix) + warmG * mix);
-        const bb = Math.round(b * (1 - mix) + warmB * mix);
-        return rgbToHex(rr, gg, bb);
+        // 'warm-clamped': Blend original image hue with warm Anthropic terracotta/ink
+        if (isLight) {
+          // Darken and warm up source colors so they pop against #FAF9F6
+          const inkR = 165;
+          const inkG = 62;
+          const inkB = 30;
+          const mix = 0.42;
+          const rr = Math.round((r * 0.78) * (1 - mix) + inkR * mix);
+          const gg = Math.round((g * 0.74) * (1 - mix) + inkG * mix);
+          const bb = Math.round((b * 0.72) * (1 - mix) + inkB * mix);
+          return rgbToHex(rr, gg, bb);
+        } else {
+          const warmR = 232;
+          const warmG = 155;
+          const warmB = 124;
+          const mix = 0.45;
+          const rr = Math.round(r * (1 - mix) + warmR * mix);
+          const gg = Math.round(g * (1 - mix) + warmG * mix);
+          const bb = Math.round(b * (1 - mix) + warmB * mix);
+          return rgbToHex(rr, gg, bb);
+        }
       }
 
       function rgbToHex(r, g, b) {
         const toHex = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
         return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+      }
+
+      /**
+       * Run-length encodes `state.gridCells` into compact colored `<span style="color:#...">` rows
+       * for the HTML Snippet Exporter.
+       */
+      function buildHtmlLinesFromGrid() {
+        const rows = state.gridCells || [];
+        const htmlLines = new Array(rows.length);
+
+        for (let y = 0; y < rows.length; y++) {
+          const row = rows[y];
+          if (!row || row.length === 0) {
+            htmlLines[y] = '';
+            continue;
+          }
+
+          let rowHtml = '';
+          let runColor = null;
+          let runChars = '';
+
+          const flushRun = () => {
+            if (!runChars) return;
+            const escaped = escapeHtml(runChars);
+            if (runColor) {
+              rowHtml += `<span style="color:${runColor}">${escaped}</span>`;
+            } else {
+              rowHtml += escaped;
+            }
+            runChars = '';
+          };
+
+          for (let x = 0; x < row.length; x++) {
+            const cell = row[x];
+            const ch = cell ? cell.ch : ' ';
+            const color = ch === ' ' ? null : (cell ? cell.color : null);
+
+            if (color === runColor) {
+              runChars += ch;
+            } else {
+              flushRun();
+              runColor = color;
+              runChars = ch;
+            }
+          }
+          flushRun();
+          htmlLines[y] = rowHtml;
+        }
+
+        return htmlLines;
       }
 
       /**
@@ -2476,8 +2795,8 @@
         const { includeStyles, includeBg, responsive } = state.htmlExport;
         const isLightTheme = state.theme === 'light';
         const bgHex = isLightTheme ? '#FAF9F6' : '#191919';
-        const borderHex = isLightTheme ? '#E2DFD7' : '#33332F';
-        const defaultFgHex = isLightTheme ? '#1A1918' : '#F4F3EE';
+        const borderHex = isLightTheme ? '#DCD8CE' : '#33332F';
+        const defaultFgHex = isLightTheme ? '#141312' : '#F4F3EE';
 
         const cols = Math.max(1, state.lastCols || Number(state.cols) || 112);
         const lineHeight = state.lineHeight;
@@ -2497,7 +2816,7 @@
           parts.push(
             `<link rel="preconnect" href="https://fonts.googleapis.com">`,
             `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`,
-            `<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">`,
+            `<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">`,
             `<style>`,
             `  .claude-glyph-wrap {`,
             `    --glyph-bg: ${includeBg ? bgHex : 'transparent'};`,
@@ -2517,6 +2836,7 @@
             `    margin: 0;`,
             `    padding: 0;`,
             `    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;`,
+            `    font-weight: ${isLightTheme ? 600 : 500};`,
             `    font-size: ${responsive ? responsiveFontExpr : `${fixedFontPx}px`};`,
             `    line-height: ${lineHeight};`,
             `    letter-spacing: ${letterSpacing}em;`,
@@ -2549,6 +2869,7 @@
             'margin:0',
             'padding:0',
             "font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace",
+            `font-weight:${isLightTheme ? 600 : 500}`,
             `font-size:${responsive ? responsiveFontExpr : `${fixedFontPx}px`}`,
             `line-height:${lineHeight}`,
             `letter-spacing:${letterSpacing}em`,
@@ -2755,8 +3076,9 @@
         const cellH = exportArtH / rows;
         const scaleMult = (Number(state.fontSize) || 100) / 100;
         const fontPx = Math.max(4, Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult);
+        const fontWeight = isLight ? '600' : '500';
 
-        exportCtx.font = `500 ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
+        exportCtx.font = `${fontWeight} ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
         exportCtx.textAlign = 'center';
         exportCtx.textBaseline = 'middle';
 
@@ -2822,7 +3144,8 @@
 
         const isLight = state.theme === 'light';
         const bgHex = isLight ? '#FAF9F6' : '#191919';
-        const borderHex = isLight ? '#E2DFD7' : '#33332F';
+        const borderHex = isLight ? '#DCD8CE' : '#33332F';
+        const fontWeight = isLight ? 600 : 500;
 
         const cellW = artW / cols;
         const cellH = artH / rows;
@@ -2873,10 +3196,10 @@
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}">`,
           `  <defs>`,
           `    <style>`,
-          `      @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap');`,
+          `      @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;display=swap');`,
           `      .glyph-layer text {`,
           `        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;`,
-          `        font-weight: 500;`,
+          `        font-weight: ${fontWeight};`,
           `        font-size: ${fontPx.toFixed(2)}px;`,
           `        text-anchor: middle;`,
           `        dominant-baseline: central;`,
@@ -2931,7 +3254,42 @@
         els.themeToggleBtn.addEventListener('click', () => {
           const next = state.theme === 'dark' ? 'light' : 'dark';
           applyTheme(next);
-          setStatus(`Switched to ${next === 'light' ? 'Editorial Light' : 'CLI Dark'} mode.`);
+          setStatus(`Switched to ${next === 'light' ? 'Editorial Light (High-Contrast Ink)' : 'CLI Dark'} mode.`);
+        });
+
+        // Source Mode Switcher (Image vs Text)
+        els.modeImageBtn.addEventListener('click', () => setSourceMode('image'));
+        els.modeTextBtn.addEventListener('click', () => setSourceMode('text'));
+
+        // Custom Text Controls
+        els.customTextInput.addEventListener('input', () => {
+          if (state.sourceMode === 'text') {
+            rasterizeTextToSource();
+          }
+        });
+
+        els.textFontSelect.addEventListener('change', (e) => {
+          state.textFont = e.target.value;
+          if (state.sourceMode === 'text') rasterizeTextToSource();
+        });
+
+        els.textWeightSelect.addEventListener('change', (e) => {
+          state.textWeight = e.target.value;
+          if (state.sourceMode === 'text') rasterizeTextToSource();
+        });
+
+        els.textShadingCheckbox.addEventListener('change', (e) => {
+          state.textShading = Boolean(e.target.checked);
+          if (state.sourceMode === 'text') rasterizeTextToSource();
+        });
+
+        document.querySelectorAll('.text-preset-pill').forEach((pill) => {
+          pill.addEventListener('click', () => {
+            const presetStr = pill.getAttribute('data-text-preset') || 'CLAUDE';
+            els.customTextInput.value = presetStr;
+            rasterizeTextToSource();
+            triggerRevealAnimation();
+          });
         });
 
         // Copy ASCII, HTML Modal, Save Dropdown (PNG & SVG)
@@ -3001,7 +3359,7 @@
         els.copyHtmlSnippetBtn.addEventListener('click', copyHtmlSnippet);
         els.downloadHtmlFileBtn.addEventListener('click', downloadHtmlFile);
 
-        // 1. BULLETPROOF FILE INPUT & DROPZONE CLICK HANDLERS
+        // File Input & Dropzone Click Handlers
         els.fileInput.addEventListener('click', (e) => {
           e.stopPropagation();
         });
@@ -3034,7 +3392,7 @@
           }
         });
 
-        // 2. FULL-WINDOW + DROPZONE DRAG & DROP
+        // Full-Window Drag & Drop
         const hasFiles = (e) => {
           if (!e.dataTransfer) return false;
           if (e.dataTransfer.types) {
@@ -3084,10 +3442,12 @@
           }
         });
 
-        // 3. GLOBAL CLIPBOARD PASTE (Ctrl+V / Cmd+V anywhere on page)
+        // Global Clipboard Paste (Ctrl+V / Cmd+V)
         window.addEventListener('paste', (e) => {
-          const activeTag = document.activeElement && document.activeElement.tagName;
-          if (activeTag === 'INPUT' && document.activeElement.type === 'text') return;
+          const activeEl = document.activeElement;
+          if (activeEl && (activeEl.tagName === 'TEXTAREA' || (activeEl.tagName === 'INPUT' && activeEl.type === 'text'))) {
+            return;
+          }
 
           const clipData = e.clipboardData || window.clipboardData;
           if (!clipData) return;
@@ -3284,7 +3644,6 @@
           els.previewViewport.classList.remove('is-panning');
         });
 
-        // Touch Panning support for mobile/tablet
         els.previewViewport.addEventListener(
           'touchstart',
           (e) => {
@@ -3315,7 +3674,6 @@
           state.isPanning = false;
         });
 
-        // Keep constant canvas dimensions responsive on window resize
         window.addEventListener('resize', () => {
           scheduleRender();
         });
