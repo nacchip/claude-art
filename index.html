@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>CLAUDE ART — ASCII &amp; Unicode Halftone Engine</title>
   <link rel="icon" type="image/svg+xml" href="./icon/favicon.svg" />
   <link rel="icon" type="image/png" href="./icon/favicon.png" />
@@ -83,23 +83,17 @@
       color: var(--text-primary);
     }
 
+    html,
     body {
+      height: 100dvh;
+      overflow: hidden;
       margin: 0;
       background-color: var(--bg-app);
       color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-      overflow-x: hidden;
       transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease;
-    }
-
-    @media (min-width: 1024px) {
-      html,
-      body {
-        height: 100%;
-        overflow: hidden;
-      }
     }
 
     /* Subtle Terminal Scrollbars */
@@ -152,12 +146,12 @@
     input[type='range'].studio-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 14px;
-      height: 14px;
+      width: 15px;
+      height: 15px;
       border-radius: 9999px;
       background: #D97757;
       border: 2px solid var(--bg-surface);
-      margin-top: -5px;
+      margin-top: -5.5px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(217, 119, 87, 0);
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
                   background-color 0.16s ease,
@@ -187,8 +181,8 @@
     }
 
     input[type='range'].studio-slider::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
+      width: 15px;
+      height: 15px;
       border-radius: 9999px;
       background: #D97757;
       border: 2px solid var(--bg-surface);
@@ -451,7 +445,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="h-[100dvh] flex flex-col overflow-hidden">
   <!-- Full-Viewport Drag & Drop Overlay -->
   <div
     id="globalDropOverlay"
@@ -475,12 +469,12 @@
 
   <!-- Top Header Bar -->
   <header
-    class="sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-200"
+    class="shrink-0 z-30 border-b backdrop-blur-md transition-colors duration-200"
     style="background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent); border-color: var(--border-subtle);"
   >
-    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Brand Identity & Live Claude Code Terminal Spinner -->
-      <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div
           class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"
           style="background-color: var(--bg-elevated); border-color: var(--border-subtle);"
@@ -626,10 +620,11 @@
   </header>
 
   <!-- Main Workspace: Controls Sidebar + Interactive Preview Stage -->
-  <main class="flex-1 min-h-0 max-w-[1680px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[390px_minmax(0,1fr)] lg:h-[calc(100vh-3.5rem)] lg:overflow-hidden">
+  <main class="flex-1 min-h-0 max-w-[1680px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[390px_minmax(0,1fr)] overflow-hidden relative">
     <!-- Left Controls Sidebar -->
     <aside
-      class="border-b lg:border-b-0 lg:border-r p-4 sm:p-5 space-y-5 lg:h-full lg:overflow-y-auto"
+      id="controlsSidebar"
+      class="border-b lg:border-b-0 lg:border-r p-4 sm:p-5 pb-20 lg:pb-6 space-y-5 h-full overflow-y-auto"
       style="background-color: var(--bg-surface); border-color: var(--border-subtle);"
     >
       <!-- 01 / Source (Image or Custom Text) -->
@@ -856,6 +851,15 @@
             <div class="flex items-center justify-between pt-0.5">
               <span class="text-[11px]" style="color: var(--text-secondary);">Radial Luminance Shading</span>
               <input id="textShadingCheckbox" type="checkbox" checked class="accent-[#D97757] w-4 h-4 cursor-pointer" />
+            </div>
+
+            <!-- Character Tracking / Spacing in Text Line -->
+            <div class="pt-1 border-t" style="border-color: var(--border-subtle);">
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <label for="textCharSpacingSlider" style="color: var(--text-secondary);">Character Tracking</label>
+                <span id="textCharSpacingValue" class="font-mono text-[#D97757]">0.00em</span>
+              </div>
+              <input id="textCharSpacingSlider" type="range" min="-0.08" max="0.60" step="0.02" value="0.00" class="studio-slider" />
             </div>
           </div>
         </div>
@@ -1115,13 +1119,16 @@
     </aside>
 
     <!-- Right Interactive Preview Stage -->
-    <section class="flex flex-col min-w-0 min-h-0 h-full overflow-hidden stage-grid relative">
+    <section
+      id="stageSection"
+      class="hidden lg:flex flex-col min-w-0 min-h-0 h-full overflow-hidden stage-grid relative pb-14 lg:pb-0"
+    >
       <!-- Stage Subheader: Aspect Ratio Telemetry & Zoom/Fit Controls -->
       <div
-        class="px-4 sm:px-6 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs"
+        class="px-3 sm:px-6 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs shrink-0"
         style="background-color: color-mix(in srgb, var(--bg-surface) 86%, transparent); border-color: var(--border-subtle); backdrop-filter: blur(8px);"
       >
-        <div class="flex items-center gap-3 font-mono text-[11px]" style="color: var(--text-secondary);">
+        <div class="flex items-center gap-2.5 sm:gap-3 font-mono text-[11px]" style="color: var(--text-secondary);">
           <span class="inline-flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-[#D97757] animate-pulse"></span>
             <span id="gridStats">112 × 63 glyphs</span>
@@ -1137,7 +1144,7 @@
           <button
             id="shimmerToggleBtn"
             type="button"
-            class="px-2.5 h-7 rounded-md font-mono text-[11px] border inline-flex items-center gap-1.5 transition-colors cursor-pointer hover:border-[#D97757]"
+            class="px-2 sm:px-2.5 h-7 rounded-md font-mono text-[11px] border inline-flex items-center gap-1.5 transition-colors cursor-pointer hover:border-[#D97757]"
             style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);"
             title="Subtle live twinkle on Claude star glyphs"
           >
@@ -1166,7 +1173,7 @@
           <button
             id="zoomResetBtn"
             type="button"
-            class="px-2.5 h-7 rounded-md font-mono text-[11px] border flex items-center justify-center transition-colors cursor-pointer hover:border-[#D97757]"
+            class="px-2 h-7 rounded-md font-mono text-[11px] border flex items-center justify-center transition-colors cursor-pointer hover:border-[#D97757]"
             style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
             title="Reset zoom to 100%"
           >
@@ -1184,11 +1191,11 @@
         </div>
       </div>
 
-      <!-- Stage Viewport (Interactive Pan & Wheel Zoom Canvas) -->
+      <!-- Stage Viewport (Interactive Pan & Wheel/Pinch Zoom Canvas) -->
       <div
         id="previewViewport"
         class="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center"
-        title="Drag to pan · Scroll wheel to zoom · Double-click to fit"
+        title="Drag to pan · Scroll or pinch to zoom · Double-click to fit"
       >
         <div
           id="panZoomLayer"
@@ -1197,7 +1204,7 @@
         >
           <div
             id="artFrame"
-            class="relative rounded-2xl border p-4 sm:p-5 transition-colors duration-200 overflow-hidden"
+            class="relative rounded-2xl border p-3 sm:p-5 transition-colors duration-200 overflow-hidden"
             style="background-color: #191919; border-color: var(--border-subtle); box-shadow: var(--shadow-card);"
           >
             <div class="scanline-overlay" aria-hidden="true"></div>
@@ -1213,25 +1220,14 @@
           class="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-md border font-mono text-[10px] opacity-80"
           style="background-color: color-mix(in srgb, var(--bg-surface) 88%, transparent); border-color: var(--border-subtle); color: var(--text-muted);"
         >
-          Scroll: Zoom · Drag: Pan · Dbl-Click: Fit
+          <span class="hidden sm:inline">Scroll: Zoom · Drag: Pan · Dbl-Click: Fit</span>
+          <span class="sm:hidden">Pinch: Zoom · Drag: Pan</span>
         </div>
       </div>
 
-      <!-- Toast Confirmation Pill -->
-      <div
-        id="toastPill"
-        role="status"
-        aria-live="polite"
-        class="hidden fixed bottom-12 left-1/2 z-40 px-4 py-2 rounded-full border shadow-xl font-mono text-xs items-center gap-2"
-        style="background-color: var(--bg-elevated); border-color: #D97757; color: var(--text-primary);"
-      >
-        <span class="text-[#D97757]">✻</span>
-        <span id="toastText">Copied to clipboard</span>
-      </div>
-
-      <!-- Bottom Terminal Status Footer -->
+      <!-- Bottom Terminal Status Footer (Desktop) -->
       <footer
-        class="px-4 sm:px-6 py-2.5 border-t flex items-center justify-between gap-3 text-[11px] font-mono"
+        class="hidden lg:flex px-4 sm:px-6 py-2.5 border-t items-center justify-between gap-3 text-[11px] font-mono shrink-0"
         style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-secondary);"
       >
         <div id="statusMessage" class="truncate">
@@ -1242,7 +1238,45 @@
         </div>
       </footer>
     </section>
+
+    <!-- Mobile Bottom Switcher Bar (Controls vs Fullscreen Canvas) -->
+    <nav
+      id="mobileViewSwitcher"
+      aria-label="Mobile workspace view switcher"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 h-14 border-t px-3 flex items-center gap-2 backdrop-blur-md"
+      style="background-color: color-mix(in srgb, var(--bg-surface) 95%, transparent); border-color: var(--border-subtle);"
+    >
+      <button
+        id="mobileTabControlsBtn"
+        type="button"
+        class="flex-1 h-10 rounded-xl font-mono text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer bg-[#D97757] text-white shadow-sm"
+      >
+        <span>⚙</span>
+        <span>Settings</span>
+      </button>
+      <button
+        id="mobileTabCanvasBtn"
+        type="button"
+        class="flex-1 h-10 rounded-xl font-mono text-xs font-semibold flex items-center justify-center gap-2 border transition-all cursor-pointer"
+        style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
+      >
+        <span class="text-[#D97757]">✻</span>
+        <span>Canvas</span>
+      </button>
+    </nav>
   </main>
+
+  <!-- Toast Confirmation Pill -->
+  <div
+    id="toastPill"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-16 lg:bottom-12 left-1/2 z-40 px-4 py-2 rounded-full border shadow-xl font-mono text-xs items-center gap-2"
+    style="background-color: var(--bg-elevated); border-color: #D97757; color: var(--text-primary);"
+  >
+    <span class="text-[#D97757]">✻</span>
+    <span id="toastText">Copied to clipboard</span>
+  </div>
 
   <!-- Interactive HTML Snippet Export Modal -->
   <div
@@ -1452,7 +1486,7 @@
      * CLAUDE ART
      * Local ASCII & Unicode Glyph Halftone Studio in the aesthetic of Claude / Anthropic.
      * Supports both Image Halftone and Custom Text Typography Banner generation,
-     * with crisp ink contrast in Editorial Light mode.
+     * with crisp ink contrast in Editorial Light mode and mobile touch/pinch gestures.
      */
     (function () {
       'use strict';
@@ -1525,6 +1559,7 @@
       const state = {
         theme: 'dark', // 'dark' | 'light'
         sourceMode: 'image', // 'image' | 'text'
+        mobileTab: 'controls', // 'controls' | 'canvas'
         activePresetKey: 'claude-cli',
         activeSampleKey: 'bust',
         presetName: 'Claude Code CLI',
@@ -1532,6 +1567,7 @@
         textFont: 'mono',
         textWeight: '700',
         textShading: true,
+        textCharSpacing: 0.0,
         cols: 112,
         fontSize: 100, // Glyph Scale % inside cell
         lineHeight: 1.15,
@@ -1549,6 +1585,9 @@
         panStartY: 0,
         panOriginX: 0,
         panOriginY: 0,
+        isPinching: false,
+        pinchStartDist: 0,
+        pinchStartZoom: 1,
         shimmerEnabled: false,
         shimmerPhase: 0,
         shimmerRafId: null,
@@ -1588,6 +1627,10 @@
         saveDropdownMenu: document.getElementById('saveDropdownMenu'),
         downloadPngBtn: document.getElementById('downloadPngBtn'),
         downloadSvgBtn: document.getElementById('downloadSvgBtn'),
+        controlsSidebar: document.getElementById('controlsSidebar'),
+        stageSection: document.getElementById('stageSection'),
+        mobileTabControlsBtn: document.getElementById('mobileTabControlsBtn'),
+        mobileTabCanvasBtn: document.getElementById('mobileTabCanvasBtn'),
         modeImageBtn: document.getElementById('modeImageBtn'),
         modeTextBtn: document.getElementById('modeTextBtn'),
         imageSourcePanel: document.getElementById('imageSourcePanel'),
@@ -1596,6 +1639,8 @@
         textFontSelect: document.getElementById('textFontSelect'),
         textWeightSelect: document.getElementById('textWeightSelect'),
         textShadingCheckbox: document.getElementById('textShadingCheckbox'),
+        textCharSpacingSlider: document.getElementById('textCharSpacingSlider'),
+        textCharSpacingValue: document.getElementById('textCharSpacingValue'),
         fileInput: document.getElementById('fileInput'),
         browseTriggerBtn: document.getElementById('browseTriggerBtn'),
         dropZone: document.getElementById('dropZone'),
@@ -1799,7 +1844,67 @@
         els.invertCheckbox.checked = Boolean(state.invert);
         els.invertKnob.style.transform = state.invert ? 'translateX(16px)' : 'translateX(0px)';
 
+        if (els.textCharSpacingSlider) {
+          els.textCharSpacingSlider.value = String(state.textCharSpacing);
+          if (els.textCharSpacingValue) {
+            els.textCharSpacingValue.textContent = `${Number(state.textCharSpacing).toFixed(2)}em`;
+          }
+          updateSliderFill(els.textCharSpacingSlider);
+        }
+
         syncActiveCards();
+      }
+
+      /**
+       * Mobile View Switcher: toggles between full-height Settings sidebar and fullscreen Canvas stage.
+       */
+      function setMobileView(view) {
+        state.mobileTab = view === 'canvas' ? 'canvas' : 'controls';
+        const isCanvas = state.mobileTab === 'canvas';
+
+        if (els.controlsSidebar && els.stageSection) {
+          if (isCanvas) {
+            els.controlsSidebar.classList.add('hidden', 'lg:block');
+            els.stageSection.classList.remove('hidden');
+            els.stageSection.classList.add('flex');
+          } else {
+            els.controlsSidebar.classList.remove('hidden');
+            els.stageSection.classList.add('hidden');
+            els.stageSection.classList.remove('flex');
+            els.stageSection.classList.add('lg:flex');
+          }
+        }
+
+        if (els.mobileTabControlsBtn && els.mobileTabCanvasBtn) {
+          if (isCanvas) {
+            els.mobileTabCanvasBtn.classList.add('bg-[#D97757]', 'text-white', 'shadow-sm');
+            els.mobileTabCanvasBtn.style.backgroundColor = '';
+            els.mobileTabCanvasBtn.style.borderColor = 'transparent';
+            els.mobileTabCanvasBtn.style.color = '';
+
+            els.mobileTabControlsBtn.classList.remove('bg-[#D97757]', 'text-white', 'shadow-sm');
+            els.mobileTabControlsBtn.style.backgroundColor = 'var(--bg-elevated)';
+            els.mobileTabControlsBtn.style.border = '1px solid var(--border-subtle)';
+            els.mobileTabControlsBtn.style.color = 'var(--text-primary)';
+          } else {
+            els.mobileTabControlsBtn.classList.add('bg-[#D97757]', 'text-white', 'shadow-sm');
+            els.mobileTabControlsBtn.style.backgroundColor = '';
+            els.mobileTabControlsBtn.style.border = 'none';
+            els.mobileTabControlsBtn.style.color = '';
+
+            els.mobileTabCanvasBtn.classList.remove('bg-[#D97757]', 'text-white', 'shadow-sm');
+            els.mobileTabCanvasBtn.style.backgroundColor = 'var(--bg-elevated)';
+            els.mobileTabCanvasBtn.style.border = '1px solid var(--border-subtle)';
+            els.mobileTabCanvasBtn.style.color = 'var(--text-primary)';
+          }
+        }
+
+        if (isCanvas && state.hasImage) {
+          requestAnimationFrame(() => {
+            renderGlyphs();
+            triggerRevealAnimation();
+          });
+        }
       }
 
       /**
@@ -1823,7 +1928,7 @@
 
           rasterizeTextToSource();
           triggerRevealAnimation();
-          setStatus('Text Banner mode active — type anything to render in Claude glyphs.');
+          setStatus('Text Banner mode active — every character renders at full crisp density.');
         } else {
           els.modeImageBtn.classList.add('bg-[#D97757]', 'text-white', 'shadow-sm');
           els.modeImageBtn.style.color = '';
@@ -1839,8 +1944,9 @@
       }
 
       /**
-       * Rasterizes custom multi-line text onto an offscreen high-res canvas with
-       * optional radial/vertical luminance shading so glyph ramps sculpt the letterforms.
+       * Rasterizes custom multi-line text onto an offscreen canvas with CONSTANT per-character
+       * resolution and dynamic grid column scaling so adding more characters or lines NEVER
+       * degrades the glyph quality of individual letters.
        */
       function rasterizeTextToSource() {
         const rawText = (els.customTextInput && els.customTextInput.value) || 'CLAUDE';
@@ -1860,30 +1966,44 @@
         const tempCanvas = document.createElement('canvas');
         const ctx = tempCanvas.getContext('2d');
 
+        // Fixed high-res per-character metrics so every single character keeps identical detail
         const baseFontSize = 180;
+        const trackingPx = Math.round((Number(state.textCharSpacing) || 0) * baseFontSize);
         ctx.font = `${chosenWeight} ${baseFontSize}px ${chosenFamily}`;
 
+        const measureLineWithTracking = (lineStr) => {
+          const glyphs = Array.from(lineStr || ' ');
+          if (glyphs.length === 0) return 0;
+          let totalW = 0;
+          glyphs.forEach((ch, idx) => {
+            totalW += ctx.measureText(ch).width;
+            if (idx < glyphs.length - 1) totalW += trackingPx;
+          });
+          return totalW;
+        };
+
         let maxLineWidth = 120;
+        let maxCharCount = 1;
         nonEmptyLines.forEach((line) => {
-          const w = ctx.measureText(line || ' ').width;
+          const w = measureLineWithTracking(line);
           if (w > maxLineWidth) maxLineWidth = w;
+          const len = Array.from(line || ' ').length;
+          if (len > maxCharCount) maxCharCount = len;
         });
 
         const lineHeightPx = Math.round(baseFontSize * 1.14);
-        const padX = Math.round(baseFontSize * 0.42);
-        const padY = Math.round(baseFontSize * 0.36);
+        const padX = Math.round(baseFontSize * 0.36);
+        const padY = Math.round(baseFontSize * 0.32);
 
-        const canvasW = Math.min(2200, Math.max(420, Math.round(maxLineWidth + padX * 2)));
-        const canvasH = Math.min(1800, Math.max(240, Math.round(nonEmptyLines.length * lineHeightPx + padY * 2)));
+        const canvasW = Math.min(4800, Math.max(360, Math.round(maxLineWidth + padX * 2)));
+        const canvasH = Math.min(3600, Math.max(240, Math.round(nonEmptyLines.length * lineHeightPx + padY * 2)));
 
         tempCanvas.width = canvasW;
         tempCanvas.height = canvasH;
 
-        // Deep black background for clean luminance extraction
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, canvasW, canvasH);
 
-        // Subtle atmospheric radial glow behind text if shading enabled
         if (state.textShading) {
           const glow = ctx.createRadialGradient(
             canvasW * 0.5,
@@ -1901,10 +2021,9 @@
         }
 
         ctx.font = `${chosenWeight} ${baseFontSize}px ${chosenFamily}`;
-        ctx.textAlign = 'center';
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
 
-        // Sculpted gradient fill across the letterforms
         if (state.textShading) {
           const textGrad = ctx.createLinearGradient(0, padY * 0.5, canvasW * 0.25, canvasH - padY * 0.5);
           textGrad.addColorStop(0, '#FFFFFF');
@@ -1919,7 +2038,15 @@
         const startY = (canvasH - totalTextH) / 2 + lineHeightPx * 0.52;
 
         nonEmptyLines.forEach((line, idx) => {
-          ctx.fillText(line, canvasW / 2, startY + idx * lineHeightPx);
+          const glyphs = Array.from(line);
+          const lineW = measureLineWithTracking(line);
+          let cursorX = (canvasW - lineW) / 2;
+          const cy = startY + idx * lineHeightPx;
+
+          glyphs.forEach((ch, gIdx) => {
+            ctx.fillText(ch, cursorX, cy);
+            cursorX += ctx.measureText(ch).width + (gIdx < glyphs.length - 1 ? trackingPx : 0);
+          });
         });
 
         commitDrawableToSource(
@@ -1927,7 +2054,7 @@
           canvasW,
           canvasH,
           'typography-banner.text',
-          `${nonEmptyLines.length} line(s) · ${canvasW}×${canvasH} px`
+          `${maxCharCount} chars · ${nonEmptyLines.length} line(s) · Constant per-glyph density`
         );
       }
 
@@ -1981,8 +2108,10 @@
             : 1;
 
         const vpRect = els.previewViewport ? els.previewViewport.getBoundingClientRect() : null;
-        const maxStageW = vpRect && vpRect.width > 160 ? Math.min(680, vpRect.width - 96) : 540;
-        const maxStageH = vpRect && vpRect.height > 160 ? Math.min(640, vpRect.height - 96) : 520;
+        const isSmallScreen = window.innerWidth < 1024;
+        const margin = isSmallScreen ? 36 : 96;
+        const maxStageW = vpRect && vpRect.width > 120 ? Math.min(720, vpRect.width - margin) : 540;
+        const maxStageH = vpRect && vpRect.height > 120 ? Math.min(720, vpRect.height - margin) : 520;
 
         let artW = maxStageW;
         let artH = artW * imgAspect;
@@ -1991,32 +2120,38 @@
           artW = artH / imgAspect;
         }
 
-        artW = Math.max(200, Math.round(artW));
-        artH = Math.max(140, Math.round(artH));
+        artW = Math.max(160, Math.round(artW));
+        artH = Math.max(110, Math.round(artH));
 
         return { artW, artH, imgAspect };
       }
 
       /**
        * Core Halftone Engine:
-       * 1. Locks the artwork's physical box (artW × artH) to the source image's true aspect ratio.
-       * 2. Applies crisp editorial ink contrast & gamma curve in Light Mode so light-theme renders
-       *    have razor-sharp structure instead of washed-out pastel tones.
+       * 1. In Text mode, scales effective columns proportionally to text width so every single
+       *    letter retains identical glyph resolution regardless of word length.
+       * 2. In Editorial Light mode, lifts faint low-luminance details into crisp terracotta/espresso
+       *    ink and filters background noise so images look bold, vivid, and unmistakable on cream paper.
        */
       function renderGlyphs() {
         if (!state.hasImage || state.sourceWidth <= 0 || state.sourceHeight <= 0) return;
 
-        const cols = Math.max(16, Math.min(240, Math.round(Number(state.cols) || 112)));
+        const baseCols = Math.max(16, Math.min(240, Math.round(Number(state.cols) || 112)));
+        // In Text mode, scale columns proportionally to canvas width vs single-character reference width (260px)
+        // so adding more characters never reduces the per-character glyph resolution.
+        const cols =
+          state.sourceMode === 'text'
+            ? Math.max(24, Math.min(420, Math.round(baseCols * (state.sourceWidth / 340))))
+            : baseCols;
+
         const { artW, artH, imgAspect } = computeConstantArtworkBox();
 
-        // Cell geometry locked to true image aspect ratio
         const cellRatioHOverW = Math.max(0.65, Number(state.lineHeight) || 1.15) / (1 + (Number(state.letterSpacing) || 0));
         const rows = Math.max(8, Math.round((cols * imgAspect) / cellRatioHOverW));
 
         const cellW = artW / cols;
         const cellH = artH / rows;
 
-        // Reuse persistent offscreen canvas to avoid GC churn on slider scrub
         if (sampleCanvas.width !== cols || sampleCanvas.height !== rows) {
           sampleCanvas.width = cols;
           sampleCanvas.height = rows;
@@ -2031,9 +2166,8 @@
         const rampMax = rampChars.length - 1;
 
         const isLight = state.theme === 'light';
-        // Boost contrast slightly on Editorial Light paper so details stay crisp and legible
         const baseContrast = Number(state.contrast) || 1.0;
-        const contrastFactor = isLight ? baseContrast * 1.14 : baseContrast;
+        const contrastFactor = isLight ? baseContrast * 1.24 : baseContrast;
         const brightnessOffset = (Number(state.brightness) || 0) / 255;
         const invert = Boolean(state.invert);
 
@@ -2046,9 +2180,9 @@
             if (l < 0) l = 0;
             else if (l > 1) l = 1;
 
-            // In Editorial Light mode, apply subtle gamma curve so midtones hold rich ink density
             if (isLight) {
-              l = Math.pow(l, 0.86);
+              // Lift midtones & shadows aggressively on cream paper while keeping pure black clean
+              l = l < 0.045 ? 0 : Math.min(1, 0.14 + Math.pow(l, 0.68) * 0.86);
             }
             if (invert) l = 1 - l;
 
@@ -2087,7 +2221,9 @@
               luma = (luma - 0.5) * contrastFactor + 0.5 + brightnessOffset;
               if (luma < 0) luma = 0;
               else if (luma > 1) luma = 1;
-              if (isLight) luma = Math.pow(luma, 0.86);
+              if (isLight) {
+                luma = luma < 0.045 ? 0 : Math.min(1, 0.14 + Math.pow(luma, 0.68) * 0.86);
+              }
               if (invert) luma = 1 - luma;
 
               const glyphIndex = (luma * rampMax + 0.5) | 0;
@@ -2129,14 +2265,12 @@
 
       /**
        * Renders `state.gridCells` onto `#glyphStageCanvas` with crisp DPR scaling.
-       * In Editorial Light mode, uses slightly bolder font weight & subtle ink reinforcement
-       * so thin symbols (`·`, `:`, `+`, `✢`, `✳`) look razor-sharp on cream paper.
        */
       function paintGlyphCanvasStage(artW, artH, cols, rows, cellW, cellH) {
         const canvasEl = els.glyphStageCanvas;
         if (!canvasEl) return;
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
         const displayW = Math.round(artW * state.zoom);
         const displayH = Math.round(artH * state.zoom);
 
@@ -2155,7 +2289,7 @@
         const scaleMult = (Number(state.fontSize) || 100) / 100;
         const fontPx = Math.max(2.5, Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult);
         const maxAllowedGlyphW = cellW * 0.94 * scaleMult;
-        const fontWeight = isLight ? '600' : '500';
+        const fontWeight = isLight ? '700' : '500';
 
         stageCtx.font = `${fontWeight} ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
         stageCtx.textAlign = 'center';
@@ -2211,7 +2345,7 @@
       }
 
       /**
-       * Interactive Pan & Wheel-Zoom Viewport Engine
+       * Interactive Pan & Wheel/Pinch-Zoom Viewport Engine
        */
       function applyPanZoomTransform() {
         if (!els.panZoomLayer) return;
@@ -2539,6 +2673,7 @@
           commitDrawableToSource(result.drawable, result.width, result.height, fileName, `${result.width}×${result.height} · ${sizeLabel}`);
           showToast(`Loaded ${fileName}`);
           setStatus(`Rendered "${fileName}" (${result.width} × ${result.height} px).`);
+          if (window.innerWidth < 1024) setMobileView('canvas');
           return;
         } catch (err1) {
           // Fall through
@@ -2553,6 +2688,7 @@
           commitDrawableToSource(result.drawable, result.width, result.height, fileName, `${result.width}×${result.height} · ObjectURL`);
           showToast(`Loaded ${fileName}`);
           setStatus(`Rendered "${fileName}" (${result.width} × ${result.height} px).`);
+          if (window.innerWidth < 1024) setMobileView('canvas');
           return;
         } catch (err2) {
           // Fall through
@@ -2571,6 +2707,7 @@
             if (typeof bitmap.close === 'function') bitmap.close();
             showToast(`Loaded ${fileName}`);
             setStatus(`Rendered "${fileName}" (${bitmap.width} × ${bitmap.height} px).`);
+            if (window.innerWidth < 1024) setMobileView('canvas');
             return;
           }
         } catch (err3) {
@@ -2613,26 +2750,25 @@
       /**
        * Maps luminance (0..1) and RGB pixel values to a Claude / Anthropic hex color.
        * Editorial Light mode uses high-contrast, saturated terracotta & deep espresso-ink
-       * values so renders stay crisp and legible against warm paper (#FAF9F6).
+       * values so renders stay vivid, legible, and richly defined against warm paper (#FAF9F6).
        */
       function computeGlyphColor(luma, r, g, b) {
         const isLight = state.theme === 'light';
 
         if (state.colorMode === 'mono-terracotta') {
           if (isLight) {
-            if (luma < 0.42) return '#D97757';
-            if (luma < 0.78) return '#BA4C28';
-            return '#7E2E14';
+            if (luma < 0.36) return '#C4532E';
+            if (luma < 0.70) return '#9A3818';
+            return '#571D0A';
           }
           return luma > 0.72 ? '#E89B7C' : '#D97757';
         }
 
         if (state.colorMode === 'claude-duotone') {
           if (isLight) {
-            // High-contrast editorial ink & terracotta on light paper
-            if (luma < 0.30) return '#C95D3A';
-            if (luma < 0.64) return '#9A3B1E';
-            return '#141312';
+            if (luma < 0.28) return '#B84B28';
+            if (luma < 0.60) return '#822E14';
+            return '#121110';
           } else {
             if (luma < 0.32) return '#9A523B';
             if (luma < 0.72) return '#D97757';
@@ -2648,10 +2784,10 @@
             [244, 243, 238], // Warm Cream
           ];
           const stopsLight = [
-            [209, 102, 66],  // Rich Terracotta (sparse details)
-            [168, 63, 30],   // Deep Burnt Coral (midtones)
-            [94, 36, 19],    // Roasted Umber (strong shapes)
-            [20, 19, 18],    // Crisp Editorial Ink (peak density)
+            [194, 82, 46],   // Bold Terracotta (low-mid details)
+            [142, 48, 20],   // Deep Burnt Sienna (midtones)
+            [72, 26, 13],    // Dark Espresso Umber (strong contours)
+            [16, 15, 14],    // Pitch Editorial Ink (peak highlights)
           ];
           const stops = isLight ? stopsLight : stopsDark;
           const scaled = Math.max(0, Math.min(stops.length - 1.0001, luma * (stops.length - 1)));
@@ -2667,14 +2803,13 @@
 
         // 'warm-clamped': Blend original image hue with warm Anthropic terracotta/ink
         if (isLight) {
-          // Darken and warm up source colors so they pop against #FAF9F6
-          const inkR = 165;
-          const inkG = 62;
-          const inkB = 30;
-          const mix = 0.42;
-          const rr = Math.round((r * 0.78) * (1 - mix) + inkR * mix);
-          const gg = Math.round((g * 0.74) * (1 - mix) + inkG * mix);
-          const bb = Math.round((b * 0.72) * (1 - mix) + inkB * mix);
+          const inkR = 138;
+          const inkG = 46;
+          const inkB = 20;
+          const mix = 0.45;
+          const rr = Math.round((r * 0.64) * (1 - mix) + inkR * mix);
+          const gg = Math.round((g * 0.60) * (1 - mix) + inkG * mix);
+          const bb = Math.round((b * 0.58) * (1 - mix) + inkB * mix);
           return rgbToHex(rr, gg, bb);
         } else {
           const warmR = 232;
@@ -2816,7 +2951,7 @@
           parts.push(
             `<link rel="preconnect" href="https://fonts.googleapis.com">`,
             `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`,
-            `<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">`,
+            `<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">`,
             `<style>`,
             `  .claude-glyph-wrap {`,
             `    --glyph-bg: ${includeBg ? bgHex : 'transparent'};`,
@@ -2836,7 +2971,7 @@
             `    margin: 0;`,
             `    padding: 0;`,
             `    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;`,
-            `    font-weight: ${isLightTheme ? 600 : 500};`,
+            `    font-weight: ${isLightTheme ? 700 : 500};`,
             `    font-size: ${responsive ? responsiveFontExpr : `${fixedFontPx}px`};`,
             `    line-height: ${lineHeight};`,
             `    letter-spacing: ${letterSpacing}em;`,
@@ -2869,7 +3004,7 @@
             'margin:0',
             'padding:0',
             "font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace",
-            `font-weight:${isLightTheme ? 600 : 500}`,
+            `font-weight:${isLightTheme ? 700 : 500}`,
             `font-size:${responsive ? responsiveFontExpr : `${fixedFontPx}px`}`,
             `line-height:${lineHeight}`,
             `letter-spacing:${letterSpacing}em`,
@@ -3076,7 +3211,7 @@
         const cellH = exportArtH / rows;
         const scaleMult = (Number(state.fontSize) || 100) / 100;
         const fontPx = Math.max(4, Math.min(cellH * 0.96, (cellW / 0.6) * 0.96) * scaleMult);
-        const fontWeight = isLight ? '600' : '500';
+        const fontWeight = isLight ? '700' : '500';
 
         exportCtx.font = `${fontWeight} ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace`;
         exportCtx.textAlign = 'center';
@@ -3145,7 +3280,7 @@
         const isLight = state.theme === 'light';
         const bgHex = isLight ? '#FAF9F6' : '#191919';
         const borderHex = isLight ? '#DCD8CE' : '#33332F';
-        const fontWeight = isLight ? 600 : 500;
+        const fontWeight = isLight ? 700 : 500;
 
         const cellW = artW / cols;
         const cellH = artH / rows;
@@ -3196,7 +3331,7 @@
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}">`,
           `  <defs>`,
           `    <style>`,
-          `      @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;display=swap');`,
+          `      @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap');`,
           `      .glyph-layer text {`,
           `        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;`,
           `        font-weight: ${fontWeight};`,
@@ -3247,9 +3382,30 @@
       }
 
       /**
+       * Helper for two-finger pinch distance & midpoint on touch devices.
+       */
+      function getTouchMetrics(touches) {
+        const dx = touches[1].clientX - touches[0].clientX;
+        const dy = touches[1].clientY - touches[0].clientY;
+        return {
+          dist: Math.hypot(dx, dy),
+          midX: (touches[0].clientX + touches[1].clientX) / 2,
+          midY: (touches[0].clientY + touches[1].clientY) / 2,
+        };
+      }
+
+      /**
        * Initializes all event listeners cleanly without duplicate firing.
        */
       function bindEvents() {
+        // Mobile View Switcher (Settings <-> Fullscreen Canvas)
+        if (els.mobileTabControlsBtn) {
+          els.mobileTabControlsBtn.addEventListener('click', () => setMobileView('controls'));
+        }
+        if (els.mobileTabCanvasBtn) {
+          els.mobileTabCanvasBtn.addEventListener('click', () => setMobileView('canvas'));
+        }
+
         // Theme Switcher
         els.themeToggleBtn.addEventListener('click', () => {
           const next = state.theme === 'dark' ? 'light' : 'dark';
@@ -3282,6 +3438,17 @@
           state.textShading = Boolean(e.target.checked);
           if (state.sourceMode === 'text') rasterizeTextToSource();
         });
+
+        if (els.textCharSpacingSlider) {
+          els.textCharSpacingSlider.addEventListener('input', (e) => {
+            state.textCharSpacing = Number(e.target.value);
+            if (els.textCharSpacingValue) {
+              els.textCharSpacingValue.textContent = `${state.textCharSpacing.toFixed(2)}em`;
+            }
+            updateSliderFill(els.textCharSpacingSlider);
+            if (state.sourceMode === 'text') rasterizeTextToSource();
+          });
+        }
 
         document.querySelectorAll('.text-preset-pill').forEach((pill) => {
           pill.addEventListener('click', () => {
@@ -3619,7 +3786,7 @@
           showToast('Reset canvas view (100%)');
         });
 
-        // Click-and-Drag Panning (Mouse + Touch)
+        // Click-and-Drag Panning (Mouse)
         els.previewViewport.addEventListener('mousedown', (e) => {
           if (e.button !== 0) return;
           e.preventDefault();
@@ -3644,10 +3811,18 @@
           els.previewViewport.classList.remove('is-panning');
         });
 
+        // Touch Panning & Two-Finger Pinch-to-Zoom for mobile/tablet
         els.previewViewport.addEventListener(
           'touchstart',
           (e) => {
-            if (e.touches.length === 1) {
+            if (e.touches.length === 2) {
+              state.isPanning = false;
+              state.isPinching = true;
+              const metrics = getTouchMetrics(e.touches);
+              state.pinchStartDist = Math.max(10, metrics.dist);
+              state.pinchStartZoom = state.zoom;
+            } else if (e.touches.length === 1) {
+              state.isPinching = false;
               state.isPanning = true;
               state.panStartX = e.touches[0].clientX;
               state.panStartY = e.touches[0].clientY;
@@ -3655,23 +3830,49 @@
               state.panOriginY = state.panY;
             }
           },
-          { passive: true }
+          { passive: false }
         );
 
         els.previewViewport.addEventListener(
           'touchmove',
           (e) => {
-            if (!state.isPanning || e.touches.length !== 1) return;
-            e.preventDefault();
-            state.panX = state.panOriginX + (e.touches[0].clientX - state.panStartX);
-            state.panY = state.panOriginY + (e.touches[0].clientY - state.panStartY);
-            applyPanZoomTransform();
+            if (e.touches.length === 2) {
+              e.preventDefault();
+              if (!state.isPinching) {
+                state.isPinching = true;
+                state.isPanning = false;
+                const initM = getTouchMetrics(e.touches);
+                state.pinchStartDist = Math.max(10, initM.dist);
+                state.pinchStartZoom = state.zoom;
+              }
+              const metrics = getTouchMetrics(e.touches);
+              const targetZoom = state.pinchStartZoom * (metrics.dist / state.pinchStartDist);
+              setZoomAtPoint(targetZoom, metrics.midX, metrics.midY);
+              return;
+            }
+
+            if (state.isPanning && e.touches.length === 1) {
+              e.preventDefault();
+              state.panX = state.panOriginX + (e.touches[0].clientX - state.panStartX);
+              state.panY = state.panOriginY + (e.touches[0].clientY - state.panStartY);
+              applyPanZoomTransform();
+            }
           },
           { passive: false }
         );
 
-        els.previewViewport.addEventListener('touchend', () => {
-          state.isPanning = false;
+        els.previewViewport.addEventListener('touchend', (e) => {
+          if (e.touches.length === 1) {
+            state.isPinching = false;
+            state.isPanning = true;
+            state.panStartX = e.touches[0].clientX;
+            state.panStartY = e.touches[0].clientY;
+            state.panOriginX = state.panX;
+            state.panOriginY = state.panY;
+          } else if (e.touches.length === 0) {
+            state.isPanning = false;
+            state.isPinching = false;
+          }
         });
 
         window.addEventListener('resize', () => {
@@ -3685,6 +3886,9 @@
       function init() {
         startClaudeSpinner();
         bindEvents();
+        if (window.innerWidth < 1024) {
+          setMobileView('controls');
+        }
         applyTheme('dark');
         syncControlsFromState();
         loadProceduralSample('bust');
